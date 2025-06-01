@@ -1,0 +1,45 @@
+# Setting Parameters
+
+#= function setInput()::userInputs
+  lambda0 = 2.35e-6
+  tau = 0.1e-12
+  I0 = 20e13
+  dz = 5e-6
+  nu0 = 0.5e12
+  z_end = 2e-3
+  DB_name = "DB-20GW-HJ-PARAMS-4"
+  differential_equation = 3 # 4 = multiphoton, 2 = shg, 1 = n2
+  cry = 3
+  T = 300
+  N = 4e4
+  MPAorder = 4
+  return userInputs(lambda0=lambda0, tau=tau, I0=I0, dz=dz, nu0=nu0, z_end=z_end, DB_Name=DB_name, DifferentialEquationSum=differential_equation, cry=cry, T=T, N=N, MPAorder=MPAorder)
+end =#
+
+@kwdef struct userInputs
+  lambda0::Float64 = 1030e-9
+  tau::Float64 = 550e-15
+  chirped::Float64 = 550e-15
+  multipulse_technique::Int = 3 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape)
+  GT_second:: Int = 0 # 0 - one GT, 1 - two GT
+  GT_second_time_delay::Float64 = 2 # if GT_second_time_delay>=1, it means that the second GT's length is GT_second_time_delay times longer then the first one
+  GT_time_delay::Float64 = 0 # if this number is zero, the program calculates it from nu0
+  multipulse_number::Int = 5 # taken into account only in the case of mptechnique = 2
+  multipulse_frequence:: Float64 = 0.4e12
+  periodic_poled::Int = 1 # 0 - no; 1 - yes 
+  period_length :: Float64 = 0 # if period_length = 0, the program calculates the period length from nu0
+  TPFP:: Int = 0 #1 - yes 0 - no
+  I0::Float64 = 100e13#100e13*100/18.285
+  Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity 
+  IntGTcorrection::Int = 1 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
+  dz::Float64 = 5e-6
+  nu0::Float64 = 0.4e12 #80 um -> 0.7 THz ->700nm
+  z_end::Float64 = 2.9e-3#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "L2L3L"
+  DifferentialEquationSum::Int = 0
+  cry::Int = 0
+  T::Float64 = 300
+  N::Int=8e4
+  MPAorder::Int = 0
+end
+
