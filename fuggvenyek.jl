@@ -4,7 +4,7 @@ function deffTHz(cry)
   if cry == 0 # LN
     deff_ = 168e-12
   elseif cry == 2 # ZnTe
-    deff_ = 0
+    deff_ = 68.5e-12 # from Hebling et. al. 2008 https://doi.org/10.1364/JOSAB.25.0000B6
   elseif cry == 3 # GaP
     deff_ = 24.8e-12 #/5.33333*5.068
   elseif cry == 4 # GaAs
@@ -40,6 +40,9 @@ function neo(lambda, T, cry)
   elseif cry == 0
     l = lambda .* 1e6
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
+  elseif cry == 2
+    l = lambda * 1e6
+    n = real(.sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
   end
   return n
 end
@@ -85,6 +88,12 @@ function ngp(lambda, T, cry)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
     ng = Symbolics.value(substitute(a, l => lambda1))
+  elseif cry == 2
+    @variables l
+    lambda1 = lambda .* 1e6
+    n0 = real(.sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    a = n0 - l * Symbolics.derivative(n0,l)
+    ng = Symbolics.value(substitute(a, l ==> lambda1))
   end
   return ng
 end
@@ -100,6 +109,9 @@ function nTHzo(omega, T, cry, Nc=0)
     B = 2.07e-2 .* 1e12 .^ -2
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
+  elseif cry == 2
+    fTHz = omega ./ 2 ./ pi .* 1e-12 # Frequency in THz units 
+    nTHz = real.( sqrt.( (289.27 .- 6.*fTHz.^2) ./ (26.16 .- fTHz.^2)))
   end
   return nTHz
 end
