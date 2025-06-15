@@ -48,7 +48,7 @@ function neo(lambda, T, cry)
 end
 
 function ngp(lambda, T, cry)
-  lambda1 = lambda * 1e6
+    # lambda1 = lambda * 1e6      # 
   if cry == 4
     @variables l
 

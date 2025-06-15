@@ -254,7 +254,7 @@ function runcalc()
   close(FID)
 
   #display(plot(z, effic))
-  println("Végeztem!")
+  println("Simulation done!")
   return nothing
 end
 
