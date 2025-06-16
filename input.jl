@@ -17,7 +17,7 @@
 end =#
 
 @kwdef struct userInputs
-  lambda0::Float64 = 1030e-9
+  lambda0::Float64 = 1700e-9
   tau::Float64 = 550e-15
   chirped::Float64 = 550e-15
   multipulse_technique::Int = 3 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape)

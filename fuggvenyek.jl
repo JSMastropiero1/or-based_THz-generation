@@ -285,8 +285,10 @@ function n2value(cry)
     n2_ = 1.1e-17 # https://www.nature.com/articles/s41566-019-0537-9 
   elseif cry == 0
     n2_ = 1*1e-19
+  elseif cry == 2 # ZnTe
+    n2_ = 1.2e-17 # A. A. Said et. al "Determination of bound-electronic and free-carrier nonlinearities in ZnSe, GaAs, CdTe, and ZnTe," J. Opt. Soc. Am. B 9, 405-414 (1992)
   end
-  return n2_
+  return n2_                    # 
 end
 
 function deff(cry)

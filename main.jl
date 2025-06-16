@@ -217,8 +217,8 @@ function runcalc()
   FI = 4 * nTHz .^ 2 ./ (1 + nTHz) .^ 2
   FA = 2 * nTHz ./ (1 + nTHz)
 
-  #A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
-  A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
+  A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
+  # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
 
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
