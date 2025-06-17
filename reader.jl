@@ -30,11 +30,11 @@ function printInputs2Console(file)
   outstring *= "Crystal material: $(material)\n"
   outstring *= "Temperature: $(read(file["inp/T"])) K\n\n"
 
-  outstring *= "Futtatási paraméterek:\n"
-  outstring *= "Multi-photon absoption order: $(read(file["inp/mpa"]))"
+  outstring *= "Run parameters:\n"
+  outstring *= "Multi-photon absoption order: $(read(file["inp/mpa"]))\n"
   outstring *= "File name/path: \"$(read(file["inp/DB_Name"]))\"\n"
   outstring *= "Dif. Eq. step: $(read(file["inp/dz"])*1e6) μm\n"
-  outstring *= "Number of recorded points: $(read(file["inp/N"])) darab\n\n"
+  outstring *= "Number of recorded points: $(read(file["inp/N"]))\n\n"
   print(outstring)
   return nothing
 end
@@ -86,7 +86,7 @@ end
 function findnearest(zsave::Vector, value::Number)
   workArray = abs.(zsave .- value)
   _, index = findmin(workArray)
-  println("$(zsave[index]*1e3) mm kristályhossz kiválasztva")
+  println("$(zsave[index]*1e3) mm crystal length saved.")
   return index
 end
 
