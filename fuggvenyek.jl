@@ -42,7 +42,7 @@ function neo(lambda, T, cry)
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
     l = lambda * 1e6
-    n = real.(sqrt.(Complex(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))))
+    n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
   end
   return n
 end
@@ -91,7 +91,7 @@ function ngp(lambda, T, cry)
   elseif cry == 2
     @variables l
     lambda1 = lambda .* 1e6
-    n0 = real.(sqrt.(Complex(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))))
+    n0 = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
     a = n0 - l * Symbolics.derivative(n0,l)
     ng = Symbolics.value(substitute(a, l => lambda1))
   end
@@ -409,7 +409,7 @@ function er(omega, T, cry, Nc=0)
 end
 
 function domainPeriod(nu_THz, lambda, cry, T)
-    Lambda = 3e8 / (nu_THz * abs(nTHzo(2*pi*nu_THz, T, cry) - ngp(lambda, T, cry)) )
+    Lambda = 3e8 / (nu_THz * abs( nTHzo(2*pi*nu_THz, T, cry) - ngp(lambda, T, cry)) )
     println("Domain period is ", Lambda*1e6, " um")
     return Lambda
 end

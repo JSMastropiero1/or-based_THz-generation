@@ -148,7 +148,7 @@ function runcalc()
     A_bent = Aop .*GTT
     Aop = Aop .* GTR    
     for ii in 2 : 7
-      A_bent = A_bent.*exp.(-1im*k_GT*L_GT)
+      A_bent = A_bent.*exp.(-1im*k_GT*L_GT*2)
       if ii>2
         A_bent = -A_bent
       end
