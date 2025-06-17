@@ -91,7 +91,7 @@ function ngp(lambda, T, cry)
   elseif cry == 2
     @variables l
     lambda1 = lambda .* 1e6
-    n0 = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
     a = n0 - l * Symbolics.derivative(n0,l)
     ng = Symbolics.value(substitute(a, l => lambda1))
   end
@@ -111,7 +111,7 @@ function nTHzo(omega, T, cry, Nc=0)
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   elseif cry == 2
     fTHz = omega ./ 2 ./ pi .* 1e-12 # Frequency in THz units 
-    nTHz = real.( sqrt.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2)))
+    nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
   end
   return nTHz
 end
@@ -367,18 +367,20 @@ function er(omega, T, cry, Nc=0)
     # The total dielectric constant is given by the addition of five different contribution according to Sato & Sadao, 1993.
     # formula (1)
     
-    chi_0 = (hbar .* omega + 1im * Gamma) ./ e0
-    chi_s0 = (hbar .* omega + 1im * Gamma) ./ e0delta
+    chi_0 = (hbar .* omega .+ 1im * Gamma) ./ e0
+    chi_s0 = (hbar .* omega .+ 1im * Gamma) ./ e0delta
 
     f_chi0 = (2 .- sqrt.(1 .+ chi_0) .- sqrt.(1 .- chi_0)) ./ (chi_0).^2
     f_chis0  = (2 .- sqrt.(1 .+ chi_s0) .- sqrt.(1 .- chi_s0)) ./ (chi_s0).^2
 
     eps1 = a*e0^(-1.5) .* (f_chi0 .+ 0.5 * (e0/e0delta)^(1.5) .* f_chis0)
 
-    # formula (3)
-    eps3 = zeros(ComplexF64, length(omega))
-    for n = 1:10
-        eps3 += a0x/n^3 .* ( 1. / (e0 .- (g0/n^2) .- hbar.*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar*omega .- 1im*Gamma) ) )
+    # formula (3) & (6)
+    eps36 = zeros(ComplexF64, length(omega))
+    for n = 1:2
+        eps36 += ( a0x/n^3 .* ( 1. / (e0 .- (g0/n^2) .- hbar.*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar.*omega .- 1im*Gamma) ) )
+                  + ( 1/(2*-1)^3 .* ( b1x./ (e1 .- (g1/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma2 )
+                                  .+ ( b2x ./ (e1delta .- (g1s/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma) ) ) ) )
     end
 
     # formula (4)
@@ -387,21 +389,14 @@ function er(omega, T, cry, Nc=0)
 
     eps4 = -b1 .* chi_1d.^(-2) .* log(1 .- chi_1d.^(2)) .- b2 .* chi_1sd.^(-2) .* log(1 .- chi_1sd.^(2) )
 
-    # formula (6)
-    eps6 = zeros(ComplexF64, length(omega))
-    for n = 1:10
-        eps6 += ( 1/(2*-1)^3 .* ( b1x./ (e1 .- (g1/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma2 )
-                                  .+ ( b2x ./ (e1delta .- (g1s/(2*n-1)^2) .- hbar*omega .- 1im*Gamma) ) ) )
-    end
-    
     # formula (7)
     chi_2 = hbar .* omega ./ e2
 
     eps7 = c ./ (1 - chi_2.^2 - 1im .* chi_2 .* gamma)
 
     # Total Dielectric constant 
-    eps_real  = e1_inf .* real.(eps1 .+ eps3 .+ eps4 .+ eps6 .+ eps7)
-    eps_imag = imag.(eps1 .+ eps3 .+ eps4 .+ eps6 .+ eps7)
+    eps_real  = e1_inf .* real.(eps1 .+ eps36 .+ eps4 .+ eps7)
+    eps_imag = imag.(eps1 .+ eps36 .+ eps4 .+ eps7)
     
     er_ = eps_real .+ 1im .* eps_imag
   end
