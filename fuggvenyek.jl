@@ -22,7 +22,7 @@ function neo(lambda, T, cry)
     a = [5.466742 0.0242996 1.957522]
     b = [0.4431307 0.8746453 36.9166]
 
-    n = real(sqrt.(Complex.(a0 .+ 1 .+ a[1] * l .^ 2 ./ (l .^ 2 .- b[1]^2) + a[2] * l .^ 2 ./ (l .^ 2 .- b[2]^2) + a[3] * l .^ 2 ./ (l .^ 2 .- b[3]^2))))
+    n = real.(sqrt.(Complex.(a0 .+ 1 .+ a[1] * l .^ 2 ./ (l .^ 2 .- b[1]^2) + a[2] * l .^ 2 ./ (l .^ 2 .- b[2]^2) + a[3] * l .^ 2 ./ (l .^ 2 .- b[3]^2))))
 
   elseif cry == 3
     l = lambda * 1e6
@@ -42,7 +42,7 @@ function neo(lambda, T, cry)
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
     l = lambda * 1e6
-    n = real(.sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    n = real.(sqrt.(Complex(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))))
   end
   return n
 end
@@ -84,16 +84,16 @@ function ngp(lambda, T, cry)
   elseif cry == 0
     @variables l
     lambda1 = lambda .* 1e6
-    n0 = sqrt((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)
+    n0 = sqrt.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
     ng = Symbolics.value(substitute(a, l => lambda1))
   elseif cry == 2
     @variables l
     lambda1 = lambda .* 1e6
-    n0 = real(.sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    n0 = real.(sqrt.(Complex(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))))
     a = n0 - l * Symbolics.derivative(n0,l)
-    ng = Symbolics.value(substitute(a, l ==> lambda1))
+    ng = Symbolics.value(substitute(a, l => lambda1))
   end
   return ng
 end
@@ -111,7 +111,7 @@ function nTHzo(omega, T, cry, Nc=0)
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   elseif cry == 2
     fTHz = omega ./ 2 ./ pi .* 1e-12 # Frequency in THz units 
-    nTHz = real.( sqrt.( (289.27 .- 6.*fTHz.^2) ./ (26.16 .- fTHz.^2)))
+    nTHz = real.( sqrt.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2)))
   end
   return nTHz
 end
@@ -378,7 +378,7 @@ function er(omega, T, cry, Nc=0)
     # formula (3)
     eps3 = zeros(ComplexF64, length(omega))
     for n = 1:10
-        eps3 += a0x/n^3 .* ( 1./ (e0 .- (g0/n^2) .- hbar*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar*omega .- 1im*Gamma) ) )
+        eps3 += a0x/n^3 .* ( 1. / (e0 .- (g0/n^2) .- hbar.*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar*omega .- 1im*Gamma) ) )
     end
 
     # formula (4)
@@ -406,6 +406,12 @@ function er(omega, T, cry, Nc=0)
     er_ = eps_real .+ 1im .* eps_imag
   end
   return er_
+end
+
+function domainPeriod(nu_THz, lambda, cry, T)
+    Lambda = 3e8 / (nu_THz * abs(nTHzo(2*pi*nu_THz, T, cry) - ngp(lambda, T, cry)) )
+    println("Domain period is ", Lambda*1e6, " um")
+    return Lambda
 end
 
 function betaN(cry::Int, order::Int)

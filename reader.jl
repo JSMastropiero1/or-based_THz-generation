@@ -8,6 +8,39 @@ function readData(s::String)
 end
 
 function printInputs2Console(file)
+  outstring = "Input parameters:\n"
+  outstring *= "Pump wavelength: $(read(file["inp/lambda0"])*1e6) μm\n"
+  outstring *= "Pump duration (FWHM): $(read(file["inp/tau"])*1e12) ps\n"
+  outstring *= "Peak intensity: $(read(file["inp/I0"])*1e-13) GW/cm^2\n"
+  outstring *= "Terahertz frequency: $(read(file["inp/nu0"])*1e-12) THz\n"
+  outstring *= "Tilt angle: $(rad2deg(read(file["gamma"])))\n"
+  outstring *= "Crystal length: $(read(file["inp/z_end"])*1e3) mm\n"
+  matchoice = read(file["/inp/cry"])
+  if matchoice == 3
+    material = "GaP"
+  elseif matchoice == 4
+    material = "GaAs"
+  elseif matchoice == 0
+    material = "LN"
+  elseif matchoice == 2
+    material = "ZnTe"
+  else
+    error("Crystal not found!")
+  end
+  outstring *= "Crystal material: $(material)\n"
+  outstring *= "Temperature: $(read(file["inp/T"])) K\n\n"
+
+  outstring *= "Futtatási paraméterek:\n"
+  outstring *= "Multi-photon absoption order: $(read(file["inp/mpa"]))"
+  outstring *= "File name/path: \"$(read(file["inp/DB_Name"]))\"\n"
+  outstring *= "Dif. Eq. step: $(read(file["inp/dz"])*1e6) μm\n"
+  outstring *= "Number of recorded points: $(read(file["inp/N"])) darab\n\n"
+  print(outstring)
+  return nothing
+end
+
+#=
+function printInputs2Console(file)
   outstring = "Bemeneti paraméterek:\n"
   outstring *= "Központi hullámhossz: $(read(file["inp/lambda0"])*1e6) μm\n"
   outstring *= "Intenzitás félértékszélesség: $(read(file["inp/tau"])*1e12) ps\n"
@@ -36,6 +69,7 @@ function printInputs2Console(file)
   print(outstring)
   return nothing
 end
+=#
 
 function plotEfficiency(file)
   z = read(file["z"]) * 1e3
@@ -89,6 +123,42 @@ function checkpath(foldName::String)
   end
   return nothing
 end
+
+function printInputs2File(file)
+    DB_Name = read(file["inp/DB_Name"]) * "-exports"
+    checkpath(DB_Name)
+
+  outstring = "Input parameters:\n"
+  outstring *= "Pump wavelength: $(read(file["inp/lambda0"])*1e6) μm\n"
+  outstring *= "Pump duration (FWHM): $(read(file["inp/tau"])*1e12) ps\n"
+  outstring *= "Peak Intensity: $(read(file["inp/I0"])*1e-13) GW/cm^2\n"
+  outstring *= "Terahertz frequency: $(read(file["inp/nu0"])*1e-12) THz\n"
+  outstring *= "Tilt angle: $(rad2deg(read(file["gamma"])))\n"
+  outstring *= "Crystal length: $(read(file["inp/z_end"])*1e3) mm\n"
+  matchoice = read(file["/inp/cry"])
+  if matchoice == 3
+    material = "GaP"
+  elseif matchoice == 4
+    material = "GaAs"
+  elseif matchoice == 0
+    material = "LN"
+  elseif matchoice == 2 # ZnTe
+    material = "ZnTe"
+  else
+    error("Crystal not found!")
+  end
+  outstring *= "Crystal material: $(material)\n"
+  outstring *= "Temperature: $(read(file["inp/T"])) K\n\n"
+
+  outstring *= "Run parameters:\n"
+  outstring *= "Database name: \"$(read(file["inp/DB_Name"]))\"\n"
+  outstring *= "Dif. Eq. step: $(read(file["inp/dz"])*1e6) μm\n"
+  outstring *= "Number of recorded points: $(read(file["inp/N"])) darab\n\n"
+  write(DB_Name * "/inputs.txt", outstring)
+  return nothing
+end
+
+#=
 function printInputs2File(file)
   DB_Name = read(file["inp/DB_Name"]) * "-exports"
   checkpath(DB_Name)
@@ -120,6 +190,7 @@ function printInputs2File(file)
   write(DB_Name * "/inputs.txt", outstring)
   return nothing
 end
+=#
 
 function exportEfficiency(file)
   z = read(file["z"]) * 1e3
