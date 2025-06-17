@@ -308,6 +308,8 @@ function aTHzo(omega, T, cry)
     a0 = 0.69e2 .* 1e12 .^ -2
     b0 = 1.07e-2 .* 1e12 .^ -2
     alpha = (a0 .+ b0 .* T .^ 2) .* nu .^ 2
+   elseif cry == 2 # ZnTe
+    alpha = -2 .* omega / 3e8 .* imag.(sqrt.(er(omega, T, cry)))
   end
 
   return alpha
@@ -336,6 +338,72 @@ function er(omega, T, cry, Nc=0)
 
     er_ = @. 9.09 + 2.06 * 363.4^2 ./ (363.4^2 - omega .^ 2 * 0.01^2 / (2 * pi * 3e8)^2 - 2 * 1im * 0.55 * omega * 0.01 / (2 * pi * 3e8))
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
+  elseif cry == 2 # ZnTe
+
+    hbar = 6.582119569e-16 # in eV sec
+    
+
+    # Constants provided by Sato, Kohzo, and Sadao Adachi. "Optical properties of ZnTe." Journal of applied physics 73.2 (1993): 926-931.
+    e0 = 2.28
+    e0delta = 3.2
+    g0 = 10e-3
+    a = 15
+    a0x = 0.007
+    Gamma = 20e-3
+    e1 = 3.78
+    e1delta = 4.34
+    g1 = 0.19
+    g1s = 0.19
+    b1 = 2.4
+    b2 = 0.75
+    b1x = 1.62
+    b2x = 0.75
+    Gamma2 = 017
+    e2 = 5.23
+    c = 1.4
+    gamma = 0.17
+    e1_inf = 0.5
+
+    # The total dielectric constant is given by the addition of five different contribution according to Sato & Sadao, 1993.
+    # formula (1)
+    
+    chi_0 = (hbar .* omega + 1im * Gamma) ./ e0
+    chi_s0 = (hbar .* omega + 1im * Gamma) ./ e0delta
+
+    f_chi0 = (2 .- sqrt.(1 .+ chi_0) .- sqrt.(1 .- chi_0)) ./ (chi_0).^2
+    f_chis0  = (2 .- sqrt.(1 .+ chi_s0) .- sqrt.(1 .- chi_s0)) ./ (chi_s0).^2
+
+    eps1 = a*e0^(-1.5) .* (f_chi0 .+ 0.5 * (e0/e0delta)^(1.5) .* f_chis0)
+
+    # formula (3)
+    eps3 = zeros(ComplexF64, length(omega))
+    for n = 1:10
+        eps3 += a0x/n^3 .* ( 1./ (e0 .- (g0/n^2) .- hbar*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar*omega .- 1im*Gamma) ) )
+    end
+
+    # formula (4)
+    chi_1d = (hbar .* omega .+ 1im * Gamma) ./ e1
+    chi_1sd = (hbar .* omega .+ 1im * Gamma) ./ e1delta
+
+    eps4 = -b1 .* chi_1d.^(-2) .* log(1 .- chi_1d.^(2)) .- b2 .* chi_1sd.^(-2) .* log(1 .- chi_1sd.^(2) )
+
+    # formula (6)
+    eps6 = zeros(ComplexF64, length(omega))
+    for n = 1:10
+        eps6 += ( 1/(2*-1)^3 .* ( b1x./ (e1 .- (g1/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma2 )
+                                  .+ ( b2x ./ (e1delta .- (g1s/(2*n-1)^2) .- hbar*omega .- 1im*Gamma) ) ) )
+    end
+    
+    # formula (7)
+    chi_2 = hbar .* omega ./ e2
+
+    eps7 = c ./ (1 - chi_2.^2 - 1im .* chi_2 .* gamma)
+
+    # Total Dielectric constant 
+    eps_real  = e1_inf .* real.(eps1 .+ eps3 .+ eps4 .+ eps6 .+ eps7)
+    eps_imag = imag.(eps1 .+ eps3 .+ eps4 .+ eps6 .+ eps7)
+    
+    er_ = eps_real .+ 1im .* eps_imag
   end
   return er_
 end
