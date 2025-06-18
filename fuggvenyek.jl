@@ -344,14 +344,14 @@ function aTHzo(omega, T, cry)
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
-              alpha[i] = 2 * omega[i] / 3e8 * imag( sqrt( ϵ_ω ) )
+              alpha[i] = 2 * omega[i] / 3e8 * abs(imag( sqrt( ϵ_ω ) ))
           elseif (hbar*omega[i]) < 2.3
               Ω_TO = 2*pi*5.32e12
               ϵ_el = 7.44
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
-              alpha[i] = 2 * 4.81e12 / 3e8 * imag( sqrt( ϵ_ω ) )
+              alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt( ϵ_ω ) ) )
           else
               alpha[i] = 2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
           end

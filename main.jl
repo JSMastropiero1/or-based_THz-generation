@@ -9,8 +9,8 @@ include("typedefs.jl")
 include("input.jl")
 include("datafuncs.jl")
 
-function runcalc()
-  inputs = userInputs()
+function runcalc(inputs::userInputs = userInputs())
+#  inputs = userInputs()
   natConsts = naturalConstants()
   cry = inputs.cry
   T = inputs.T
@@ -217,8 +217,8 @@ function runcalc()
   FI = 4 * nTHz .^ 2 ./ (1 + nTHz) .^ 2
   FA = 2 * nTHz ./ (1 + nTHz)
 
-  # A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
-  A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
+  A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
+  # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
 
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
@@ -238,8 +238,8 @@ function runcalc()
     A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
     effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
     NcArray[ii] = 0
-   if zsave[saveCounter] == z[ii-1] || ii == length(z)
-    # if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)
+   # if zsave[saveCounter] == z[ii-1] || ii == length(z)
+    if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)
       ATHz = A_komp.ATHz
       Aop = A_komp.Aop
       kdz = RTC.k_OMEGA .* z[ii]

@@ -17,7 +17,7 @@
 end =#
 
 @kwdef struct userInputs
-  lambda0::Float64 = 810e-9
+  lambda0::Float64 = 1.7e-6
   tau::Float64 = 550e-15
   chirped::Float64 = 0 # 550e-15
   multipulse_technique::Int = 3 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape)
@@ -34,12 +34,12 @@ end =#
   IntGTcorrection::Int = 1 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
   dz::Float64 = 5e-6 # 5e-6
   nu0::Float64 = 0.5e12 #80 um -> 0.7 THz ->700nm
-  z_end::Float64 = 5.35e-3*1.1#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "2test"
+  z_end::Float64 = 1.1e-3*5#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "test"
   DifferentialEquationSum::Int = 0
   cry::Int = 2
   T::Float64 = 300
-  N::Int=4e4
+  N::Int=8e4
   MPAorder::Int = 0
 end
 
