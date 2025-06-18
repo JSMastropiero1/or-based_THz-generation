@@ -19,7 +19,7 @@ end =#
 @kwdef struct userInputs
   lambda0::Float64 = 810e-9
   tau::Float64 = 550e-15
-  chirped::Float64 = 550e-15
+  chirped::Float64 = 0 # 550e-15
   multipulse_technique::Int = 3 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape)
   GT_second:: Int = 0 # 0 - one GT, 1 - two GT
   GT_second_time_delay::Float64 = 2 # if GT_second_time_delay>=1, it means that the second GT's length is GT_second_time_delay times longer then the first one
@@ -32,12 +32,12 @@ end =#
   I0::Float64 = 100e13 # 100e13*100/18.285
   Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity 
   IntGTcorrection::Int = 1 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
-  dz::Float64 = 5e-6
+  dz::Float64 = 5e-6 # 5e-6
   nu0::Float64 = 0.5e12 #80 um -> 0.7 THz ->700nm
-  z_end::Float64 = 2.2e-3#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "test4"
+  z_end::Float64 = 5.35e-3*1.1#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "2test"
   DifferentialEquationSum::Int = 0
-  cry::Int = 3
+  cry::Int = 2
   T::Float64 = 300
   N::Int=4e4
   MPAorder::Int = 0

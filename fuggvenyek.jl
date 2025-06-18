@@ -44,7 +44,7 @@ function neo(lambda, T, cry)
     l = lambda .* 1e6
     n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
     # omega = 2*pi*3e8 ./ lambda
-    # n = real.(sqrt.(er(omega, T, cry)))
+    # n = real.(sqrt.(er.(omega, T, cry)))
   end
   return n
 end
@@ -115,8 +115,15 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   elseif cry == 2
-    fTHz = omega ./ 2 / pi * 1e-12 # Frequency in THz units 
-    nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
+      hbar = 6.582119569e−16
+      @inbounds for i in eachindex(omega)
+          if (hbar*omega[i]) > 2.3
+              nTHz = real.( sqrt.(er(omega[i], T, cry)[i] ) )
+          else
+              fTHz = omega[i] ./ 2 / pi * 1e-12 # Frequency in THz units
+              nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
+          end
+      end
   end
   return nTHz
 end
@@ -237,8 +244,8 @@ function diffegy_conv(z, A_kompozit::LNeqInputs, khi, misc::miscInput)::LNeqInpu
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
 
-  thzAbsorption = aTHzo(misc.RTC.omega, 300, misc.IN.cry)
-  thzAbsorption[thzAbsorption.>1e4] .= 2e5
+  thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
+  thzAbsorption[thzAbsorption.>1e4] .= 1e4
   #thzAbsorption[thzAbsorption.>0] .= 0
 
   #t1 = begin
@@ -330,8 +337,21 @@ function aTHzo(omega, T, cry)
     hbar = 6.582119569e-16 # in eV sec
     alpha = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
-          if (hbar*omega[i]) < 2.3
-              alpha[i] = 0 # To do! --> Add an absorption model
+           # Taken from Gallot, Guilhem, et al. "Measurements of the THz absorption..." Applied Physics Letters 74.23 (1999): 3450-3452.
+          if (hbar*omega[i]) < 0.019851285
+              Ω_TO = 2*pi*5.32e12
+              ϵ_el = 7.44
+              ϵ_st = 2.58
+              γ = 2*pi*0.025e12
+              ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
+              alpha[i] = 2 * omega[i] / 3e8 * imag( sqrt( ϵ_ω ) )
+          elseif (hbar*omega[i]) < 2.3
+              Ω_TO = 2*pi*5.32e12
+              ϵ_el = 7.44
+              ϵ_st = 2.58
+              γ = 2*pi*0.025e12
+              ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
+              alpha[i] = 2 * 4.81e12 / 3e8 * imag( sqrt( ϵ_ω ) )
           else
               alpha[i] = 2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
           end
