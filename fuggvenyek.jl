@@ -43,6 +43,8 @@ function neo(lambda, T, cry)
   elseif cry == 2
     l = lambda .* 1e6
     n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    # omega = 2*pi*3e8 ./ lambda
+    # n = real.(sqrt.(er(omega, T, cry)))
   end
   return n
 end
@@ -113,7 +115,7 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   elseif cry == 2
-    fTHz = omega ./ 2 ./ pi .* 1e-12 # Frequency in THz units 
+    fTHz = omega ./ 2 / pi * 1e-12 # Frequency in THz units 
     nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
   end
   return nTHz
@@ -144,7 +146,9 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
 
   mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .* abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
 
-  thzAbsorption = 2 * misc.RTC.omega / misc.NC.c0 .* imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff))))
+  thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
+
+  # thzAbsorption = 2 * misc.RTC.omega / misc.NC.c0 .* imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)))) #
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
 
   #t1 = begin
@@ -327,9 +331,9 @@ function aTHzo(omega, T, cry)
     alpha = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
           if (hbar*omega[i]) < 2.3
-              alpha[i] = 0
+              alpha[i] = 0 # To do! --> Add an absorption model
           else
-              alpha[i] = -2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
+              alpha[i] = 2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
           end
       end
       
