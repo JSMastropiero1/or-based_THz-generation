@@ -41,7 +41,7 @@ function neo(lambda, T, cry)
     l = lambda .* 1e6
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
-    l = lambda * 1e6
+    l = lambda .* 1e6
     n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
   end
   return n
@@ -51,6 +51,7 @@ function ngp(lambda, T, cry)
     # lambda1 = lambda * 1e6      # 
   if cry == 4
     @variables l
+    lambda1 = lambda * 1e6
 
     a0 = 4.372514
     a = [5.466742 0.0242996 1.957522]
@@ -97,6 +98,8 @@ function ngp(lambda, T, cry)
   end
   return ng
 end
+
+
 
 function nTHzo(omega, T, cry, Nc=0)
   if cry == 4
@@ -250,7 +253,7 @@ function diffegy_conv(z, A_kompozit::LNeqInputs, khi, misc::miscInput)::LNeqInpu
   temp20[1] = 0
   return LNeqInputs(ATHz=temp11, Aop=temp20)
 end
-
+#=
 function RK4_M(f::Function, step::Float64, T::Float64, khi::Float64, Y::differentialEqInputs, misc::miscInput)::Tuple{differentialEqInputs,Float64}
   k1 = f(T, Y, khi, misc)
   k2 = f(T + step / 2, Y + k1 * step / 2, khi, misc)
@@ -259,6 +262,17 @@ function RK4_M(f::Function, step::Float64, T::Float64, khi::Float64, Y::differen
   Y += 1 / 6 * (k1 + 2 * k2 + 2 * k3 + k4) * step
   return differentialEqInputs(Aop=Y.Aop, ATHz=Y.ATHz, cumulativePhase=Y.cumulativePhase, Nc=0), Y.Nc ./ step
 end
+=#
+
+function RK4_M(f::Function, step::Float64, T::Float64, khi::Float64, Y::differentialEqInputs, misc::miscInput)::differentialEqInputs
+  k1 = f(T, Y, khi, misc)
+  k2 = f(T + step / 2, Y + k1 * step / 2, khi, misc)
+  k3 = f(T + step / 2, Y + k2 * step / 2, khi, misc)
+  k4 = f(T + step, Y + k3 * step, khi, misc)
+  Y += 1 / 6 * (k1 + 2 * k2 + 2 * k3 + k4) * step
+  return differentialEqInputs(Aop=Y.Aop, ATHz=Y.ATHz, cumulativePhase=Y.cumulativePhase, Nc=0)
+end
+
 
 function RK4_M(f::Function, step::Float64, T::Float64, khi::Float64, Y::COdifferentialEqInputs, misc::miscInput)::COdifferentialEqInputs
   k1 = f(T, Y, khi, misc)
@@ -308,8 +322,17 @@ function aTHzo(omega, T, cry)
     a0 = 0.69e2 .* 1e12 .^ -2
     b0 = 1.07e-2 .* 1e12 .^ -2
     alpha = (a0 .+ b0 .* T .^ 2) .* nu .^ 2
-   elseif cry == 2 # ZnTe
-    alpha = -2 .* omega / 3e8 .* imag.(sqrt.(er(omega, T, cry)))
+  elseif cry == 2 # ZnTe
+    hbar = 6.582119569e-16 # in eV sec
+    alpha = Vector{Float64}(undef, length(omega))
+      @inbounds for i in eachindex(omega)
+          if (hbar*omega[i]) < 2.3
+              alpha[i] = 0
+          else
+              alpha[i] = -2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
+          end
+      end
+      
   end
 
   return alpha
@@ -338,6 +361,7 @@ function er(omega, T, cry, Nc=0)
 
     er_ = @. 9.09 + 2.06 * 363.4^2 ./ (363.4^2 - omega .^ 2 * 0.01^2 / (2 * pi * 3e8)^2 - 2 * 1im * 0.55 * omega * 0.01 / (2 * pi * 3e8))
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
+
   elseif cry == 2 # ZnTe
 
     hbar = 6.582119569e-16 # in eV sec
@@ -364,6 +388,58 @@ function er(omega, T, cry, Nc=0)
     gamma = 0.17
     e1_inf = 0.5
 
+    eps1 = Vector{ComplexF64}(undef, length(omega))
+    eps36 = Vector{ComplexF64}(undef, length(omega))
+    eps4 = Vector{ComplexF64}(undef, length(omega))
+    eps7 = Vector{ComplexF64}(undef, length(omega))
+    er_ = Vector{ComplexF64}(undef, length(omega))
+
+    @inbounds for i in eachindex(omega)
+        hw = hbar * omega[i]
+        χ0  = (hw + im * Gamma) / e0
+        χs0 = (hw + im * Gamma) / e0delta
+
+        fχ0  = (2 - sqrt(1 + χ0) - sqrt(1 - χ0)) / χ0^2
+        fχs0 = (2 - sqrt(1 + χs0) - sqrt(1 - χs0)) / χs0^2
+
+        eps1[i] = a * e0^(-1.5) * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0)
+
+        # eps36 in-place
+        sum36 = 0.0 + 0.0im
+        for n = 1:50
+            term1 = a0x / n^3 * (
+                1 / (e0 - g0 / n^2 - hw - im * Gamma) +
+                0.5 / (e0delta - g0 / n^2 - hw - im * Gamma)
+            )
+            term2 = (1 / (2*n -1)^3) * (
+                b1x / (e1 - g1 / (2*n - 1)^2 - hw - im * Gamma2) +
+                b2x / (e1delta - g1s / (2*n - 1)^2 - hw - im * Gamma2)
+            )
+            sum36 += term1 + term2
+        end
+        eps36[i] = sum36
+
+        χ1d  = (hw + im * Gamma) / e1
+        χ1sd = (hw + im * Gamma) / e1delta
+        eps4[i] = -b1 / χ1d^2 * log(1 - χ1d^2) -
+                  b2 / χ1sd^2 * log(1 - χ1sd^2)
+
+        χ2 = hw / e2
+        eps7[i] = c / (1 - χ2^2 - im * χ2 * gamma)
+
+        # Real part scaled by e1_inf
+        # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
+        # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
+
+        er_[i] = e1_inf + eps1[i] + eps36[i] + eps4[i] + eps7[i]
+    end
+  end
+  return er_
+end
+
+    
+
+#=
     # The total dielectric constant is given by the addition of five different contribution according to Sato & Sadao, 1993.
     # formula (1)
     
@@ -399,9 +475,7 @@ function er(omega, T, cry, Nc=0)
     eps_imag = imag.(eps1 .+ eps36 .+ eps4 .+ eps7)
     
     er_ = eps_real .+ 1im .* eps_imag
-  end
-  return er_
-end
+    =#
 
 function domainPeriod(nu_THz, lambda, cry, T)
     Lambda = 3e8 / (nu_THz * abs( nTHzo(2*pi*nu_THz, T, cry) - ngp(lambda, T, cry)) )
