@@ -47,7 +47,7 @@ function runcalc(inputs::userInputs = userInputs())
 
 
   lambda = 2 * pi * c ./ omega
-  lambda[1] = lambda[2]
+  lambda[1] = lambda[2] # 'cause omega[0] = 0
   ngp0 = ngp(lambda0, T, cry)
   np0 = neo(lambda0, T, cry)
   ngpSH = ngp(lambda0 / 2, T, cry)

@@ -41,8 +41,26 @@ function neo(lambda, T, cry)
     l = lambda .* 1e6
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
-    l = lambda .* 1e6
-    n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+    hbar = 6.582119569e−16
+    ν = 3e8 / lambda
+    if (hbar * 2*pi*ν) < 2.3 # Paper provides refractive index value below threshold
+        e0 = 2.28
+        e0delta = 3.2
+        a0 = 17.8
+        b0 = 1.5
+        Γ = 0.18
+        hw = hbar .* 2*pi*ν
+        
+        χ0  = (hw .+ 1im * Γ) ./ e0
+        χs0 = (hw .+ 1im * Γ) ./ e0delta
+        fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
+        fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
+
+        n = real.( ( a0 * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0) + b0 ).^0.5)
+     else
+        l = lambda .* 1e6
+        n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))) # CHANGE THIS TO ACCOUNT FOR ALL THE WAVELENGTHS! E.G. 1.7 um --> ~ 0.76 eV < 2.3 eV
+     end
     # omega = 2*pi*3e8 ./ lambda
     # n = real.(sqrt.(er.(omega, T, cry)))
   end
@@ -92,15 +110,39 @@ function ngp(lambda, T, cry)
     #l = lambda1
     ng = Symbolics.value(substitute(a, l => lambda1))
   elseif cry == 2
-    @variables l
-    lambda1 = lambda .* 1e6
-    n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
-    a = n0 - l * Symbolics.derivative(n0,l)
-    ng = Symbolics.value(substitute(a, l => lambda1))
+    # #
+    hbar = 6.582119569e−16
+    ν = 3e8 / lambda
+    omega = 2*pi*ν
+    if (hbar * omega) < 2.3 # Paper provides refractive index value below threshold
+        e0 = 2.28
+        e0delta = 3.2
+        a0 = 17.8
+        b0 = 1.5
+        Γ = 0.18
+        @variables ω # fχ0(ω), fχs0(ω) # χ0(ω), χs0(ω)
+        # χ0  = (hbar * ω  .+ im * Γ) ./ e0
+        # χs0 = (hbar * ω .+ im * Γ) ./ e0delta 
+        fχ0  = (2 - Symbolics.sqrt(1 + (hbar * ω  + 1im * Γ) / e0) - Symbolics.sqrt(1 - (hbar * ω  + 1im * Γ) / e0)) /
+            ((hbar * ω  + 1im * Γ) / e0)^2
+        fχs0 = (2 - Symbolics.sqrt(1 + (hbar * ω + 1im * Γ) / e0delta) - Symbolics.sqrt(1 - (hbar * ω + 1im * Γ) / e0delta)) /
+            ((hbar * ω + 1im * Γ) / e0delta)^2
+
+        n = Symbolics.real( Symbolics.sqrt( a0 * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0) + b0 ))
+        a = n + ω * Symbolics.derivative(n, ω)
+        ng = Symbolics.value(substitute(a, ω => omega))
+     else
+        @variables l
+        lambda1 = lambda .* 1e6
+        n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
+        a = n0 - l * Symbolics.derivative(n0,l)
+        ng = Symbolics.value(substitute(a, l => lambda1))
+     end
+  else
+      println("Crystal value was not found!\n")
   end
   return ng
 end
-
 
 
 function nTHzo(omega, T, cry, Nc=0)
