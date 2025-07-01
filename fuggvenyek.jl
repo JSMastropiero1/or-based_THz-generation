@@ -115,22 +115,10 @@ function ngp(lambda, T, cry)
     ν = 3e8 / lambda
     omega = 2*pi*ν
     if (hbar * omega) < 2.3 # Paper provides refractive index value below threshold
-        e0 = 2.28
-        e0delta = 3.2
-        a0 = 17.8
-        b0 = 1.5
-        Γ = 0.18
-        @variables ω # fχ0(ω), fχs0(ω) # χ0(ω), χs0(ω)
-        # χ0  = (hbar * ω  .+ im * Γ) ./ e0
-        # χs0 = (hbar * ω .+ im * Γ) ./ e0delta 
-        fχ0  = (2 - Symbolics.sqrt(1 + (hbar * ω  + 1im * Γ) / e0) - Symbolics.sqrt(1 - (hbar * ω  + 1im * Γ) / e0)) /
-            ((hbar * ω  + 1im * Γ) / e0)^2
-        fχs0 = (2 - Symbolics.sqrt(1 + (hbar * ω + 1im * Γ) / e0delta) - Symbolics.sqrt(1 - (hbar * ω + 1im * Γ) / e0delta)) /
-            ((hbar * ω + 1im * Γ) / e0delta)^2
+        n = refIndex_ZnTe(omega)
+        dndω = dfridr(refIndex_ZnTe, omega, 0.99/hbar)
 
-        n = Symbolics.real( Symbolics.sqrt( a0 * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0) + b0 ))
-        a = n + ω * Symbolics.derivative(n, ω)
-        ng = Symbolics.value(substitute(a, ω => omega))
+        ng = n + omega*dndω
      else
         @variables l
         lambda1 = lambda .* 1e6
@@ -566,6 +554,56 @@ function betaN(cry::Int, order::Int)
     error("BetaN could not return any value")
   end
 
+end
+
+function dfridr(func::Function, x::Float64, h::Float64) # From Numerical Recipes - The art of Scientific Computing, section 5.7 Numerical Derivatives
+    ntab::Int64 = 10 # sets maximum size of tableau
+    con = 1.4 # stepsize decreased by CON at each iteration
+    con2 = con*con 
+    big = prevfloat(typemax(Float64))
+    safe = 2.0 # return when error is SAFE worse than the best so far
+    ans, fac, errt = 0.0, 0.0, 0.0
+    a = Array{Float64, 2}(undef, ntab, ntab)
+    h == 0 && println("h must be nonzero in dfridr!\n")
+    hh = h
+    a[1, 1] = (map(func,x+hh) - map(func, x-hh)) / (2.0*hh)
+    err = big
+    for i in 2:ntab
+        hh /= con
+        a[1, i] = ( func(x+hh) - func(x-hh) )/ (2.0*hh) # Try new, smaller stepsize
+        fac=con2
+        for j in 2:i
+            a[j, i] = (a[j-1, i]*fac - a[j-1, i-1])/(fac - 1.0) # Compute extrapolations of various orders, requiring no new function evaluations
+            fac = con2*fac
+            errt = max( (abs(a[j, i] - a[j, i-1])), (a[j, i] - a[j-1, i-1]) )
+            if errt < err # If error is decreased, save the improved answer
+                err = errt
+                ans = a[j, i]
+            end
+        end
+        #
+        ( (abs(a[i, i] - a[i-1, i-1]) )  >= safe*err ) && break # If higher order is worse by a significant factor SAFE, then quit early
+    end
+    return ans
+end
+
+function refIndex_ZnTe(ω::Float64)
+    e0 = 2.28
+    e0delta = 3.2
+    a0 = 17.8
+    b0 = 1.5
+    Γ = 0.18
+    hbar = 6.582119569e−16
+    hw = hbar * ω
+        
+    χ0  = (hw .+ 1im * Γ) ./ e0
+    χs0 = (hw .+ 1im * Γ) ./ e0delta
+    fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
+    fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
+
+    n = real( sqrt( a0 * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0) + b0 ))
+
+    return n
 end
 
 function DataBaseWriter(FID, saveCounter, Aop, Iop, ATHz, ETHz)
