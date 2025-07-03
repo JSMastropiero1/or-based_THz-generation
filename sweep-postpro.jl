@@ -13,47 +13,60 @@ end
 plot(Plot([plots...], merge(lout_general,lout_effic)))
 =#
 
-frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
+# frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
-frequencies = 0.5e12:1e11:3e12
+frequencies = 0.3e12:1e10:3e12
 
 etalonThicknesses = 3e8 /2 ./ frequencies
 
-Lambdas = domainPeriod.(2*pi*frequencies, 1.7e-6, 2, 300)
+λ_pump = 1.7e-6
+
+Lambdas = domainPeriod.(frequencies, λ_pump, 300, 2)
 
 # Define traces
 trace1 = scatter(
     x = frequencies * 1e-12,
-    y = etalonThicknesses * 1e6,
-    name = "Etalon Thickness (um)",
+    y = Lambdas * 1e3,
+    name = "Domain Period",
     line = attr(color = "blue"),
     yaxis = "y1"
 )
 
 trace2 = scatter(
     x = frequencies *1e-12,
-    y = Lambdas * 1e6,
-    name = "Domain Period (um)",
+    y = etalonThicknesses * 1e6,
+    name = "Etalon Thickness",
     line = attr(color = "red"),
     yaxis = "y2"
 )
 
 trace3 = scatter(
     x = frequencies *1e-12,
-    y =  Lambdas * 2e6,
-    name = "2 X Domain Period (um)",
+    y =  etalonThicknesses * 2e6,
+    name = "2 X Etalon Thickness",
     line = attr(color = "red", dash = "dash"),
     yaxis = "y2"
 )
 
 trace4 = scatter(
     x = frequencies *1e-12,
-    y =  Lambdas * 3e6,
-    name = "3 X Domain Period (um)",
+    y =  etalonThicknesses * 3e6,
+    name = "3 X Etalon Thickness",
     line = attr(color = "red", dash = "dot"),
     yaxis = "y2"
 )
 
+
+pecsGT = fill(140e-6, length(frequencies) )
+
+trace5 = scatter(
+    x = frequencies*1e-12, 
+    y = pecsGT * 1e6,
+    name = "Pécs current GT etalon (alredy fragile)",
+    mode = "lines",
+    line = attr(color = "black"),
+    yaxis= "y2"
+)
 
 # Define layout
 layout = Layout(
@@ -62,12 +75,12 @@ layout = Layout(
         title = "Frequency (THz)"
     ),
     yaxis = attr(
-        title = "Etalon Thickness (μm)",
+        title = "Domain Period (mm)",
         titlefont = attr(color = "blue"),
         tickfont = attr(color = "blue")
     ),
     yaxis2 = attr(
-        title = "Domain Period (μm)",
+        title = "Etalon Thickness (μm)",
         overlaying = "y",
         side = "right",
         titlefont = attr(color = "red"),
@@ -80,4 +93,4 @@ layout = Layout(
 )
 
 # Create the plot
-plot([trace1, trace2, trace3, trace4], layout)
+plot([trace1, trace2, trace3, trace4, trace5], layout)

@@ -27,7 +27,7 @@ end =#
   multipulse_number::Int = 5 # taken into account only in the case of mptechnique = 2
   multipulse_frequence:: Float64 = 0.5e12
   periodic_poled::Int = 1 # 0 - no; 1 - yes 
-  period_length :: Float64 = 0.0011 # if period_length = 0, the program calculates the period length from nu0
+  period_length :: Float64 = 0.006201 # if period_length = 0, the program calculates the period length from nu0
   TPFP:: Int = 0 #1 - yes 0 - no
   I0::Float64 = 100e13 # 100e13*100/18.285
   Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity 
@@ -35,7 +35,7 @@ end =#
   dz::Float64 = 5e-6 # 5e-6
   nu0::Float64 = 0.5e12 #80 um -> 0.7 THz ->700nm
   z_end::Float64 = 0.0011*10#1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "./results/test"
+  DB_Name::String = "./results/1test"
   DifferentialEquationSum::Int = 0
   cry::Int = 2
   T::Float64 = 300

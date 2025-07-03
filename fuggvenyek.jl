@@ -42,25 +42,26 @@ function neo(lambda, T, cry)
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
     hbar = 6.582119569e−16
-    ν = 3e8 / lambda
-    if (hbar * 2*pi*ν) < 2.3 # Paper provides refractive index value below threshold
-        e0 = 2.28
-        e0delta = 3.2
-        a0 = 17.8
-        b0 = 1.5
-        Γ = 0.18
-        hw = hbar .* 2*pi*ν
+    ν = 3e8 ./ lambda
+    # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
+    e0 = 2.28
+    e0delta = 3.2
+    a0 = 17.8
+    b0 = 1.5
+    Γ = 0.18
+    hw = hbar .* 2*pi*ν
         
-        χ0  = (hw .+ 1im * Γ) ./ e0
-        χs0 = (hw .+ 1im * Γ) ./ e0delta
-        fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
-        fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
+    χ0  = (hw .+ 1im * Γ) ./ e0
+    χs0 = (hw .+ 1im * Γ) ./ e0delta
+    fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
+    fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
 
-        n = real.( ( a0 * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0) + b0 ).^0.5)
-     else
-        l = lambda .* 1e6
-        n = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142))) # CHANGE THIS TO ACCOUNT FOR ALL THE WAVELENGTHS! E.G. 1.7 um --> ~ 0.76 eV < 2.3 eV
-     end
+    n = real.( ( a0 * (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ).^0.5)
+     #    else
+     #        l = lambda[j] * 1e6
+     #        n[j] = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
+     #    end
+     # end
     # omega = 2*pi*3e8 ./ lambda
     # n = real.(sqrt.(er.(omega, T, cry)))
   end
@@ -146,14 +147,32 @@ function nTHzo(omega, T, cry, Nc=0)
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   elseif cry == 2
       hbar = 6.582119569e−16
-      @inbounds for i in eachindex(omega)
-          if (hbar*omega[i]) > 2.3
-              nTHz = real.( sqrt.(er(omega[i], T, cry)[i] ) )
-          else
-              fTHz = omega[i] ./ 2 / pi * 1e-12 # Frequency in THz units
-              nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
-          end
-      end
+    # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
+      e0 = 2.28
+      e0delta = 3.2
+      a0 = 17.8
+      b0 = 1.5
+      Γ = 0.18
+      hw = hbar .* omega
+        
+      χ0  = (hw .+ 1im * Γ) ./ e0
+      χs0 = (hw .+ 1im * Γ) ./ e0delta
+      fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
+      fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
+
+      nTHz = real.( sqrt.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) )
+
+      # SCRIPT BELOW IS USING GENERAL EXPRESSION OF THE REF INDEX. HOWEVER, IT DOESN'T WORK PROPERLY FOR VALUES BELOW 2.3 EV
+
+      # hbar = 6.582119569e−16
+      # @inbounds for i in eachindex(omega)
+      #     if (hbar*omega[i]) > 2.3
+      #         nTHz = real.( sqrt.(er(omega[i], T, cry)[i] ) )
+      #     else
+      #         fTHz = omega[i] ./ 2 / pi * 1e-12 # Frequency in THz units
+      #         nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
+      #     end
+      # end
   end
   return nTHz
 end
@@ -181,7 +200,8 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
 
-  mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .* abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
+  mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .*
+      abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
 
   thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
 
@@ -190,7 +210,8 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
 
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
-  temp11 = temp11[NN:end] .* exp.(1im .* kdz) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ dkdz) .* misc.RTC.domega - 1 .* thzAbsorption / 2 .* ATHz
+  temp11 = temp11[NN:end] .* exp.(1im .* kdz) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ dkdz) .* misc.RTC.domega -
+      1 .* thzAbsorption / 2 .* ATHz
   temp11[1] = 0
   #  return temp11
   #end
@@ -383,7 +404,7 @@ function aTHzo(omega, T, cry)
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
               alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt( ϵ_ω ) ) )
           else
-              alpha[i] = 2 * omega[i] / 3e8 * imag(sqrt(er(omega[i], T, cry)[i]))
+              alpha[i] = 2 * omega[i] / 3e8 * abs(imag(sqrt(er(omega[i], T, cry)[i])))
           end
       end
       
@@ -531,10 +552,10 @@ end
     er_ = eps_real .+ 1im .* eps_imag
     =#
 
-function domainPeriod(nu_THz, lambda, cry, T)
-    Lambda = 3e8 / (nu_THz * abs( nTHzo(2*pi*nu_THz, T, cry) - ngp(lambda, T, cry)) )
-    println("Domain period is ", Lambda*1e6, " um")
-    return Lambda
+function domainPeriod(nu_THz, lambda, T, cry)
+    Λ = 3e8 / (nu_THz .* abs( nTHzo.(2*pi.*nu_THz, T, cry) - ngp(lambda, T, cry)) )
+    # println("Domain period is ", Λ*1e6, " um")
+    return Λ
 end
 
 function betaN(cry::Int, order::Int)

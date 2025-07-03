@@ -133,7 +133,7 @@ function runcalc(inputs::userInputs = userInputs())
       I0 = I0*sqrt(inputs.tau^4+(4*log(2)*GDD)^2)/inputs.tau^2
     end
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
-    Aot = A0t * exp.(-2 * log(2) .* t .^ 2 ./ tau^2) .* exp.(1im * omega0 * t)
+    Aot = A0t * exp.(-2 * log(2) .* t .^ 2 ./ tau^2) .* exp.(1im * omega0 .* t)
     Aop = fft(Aot) .* exp.( 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi  
     R = 0.38
     GTT = sqrt(1-R)
@@ -232,14 +232,16 @@ function runcalc(inputs::userInputs = userInputs())
   NcArray = zeros(length(z))
   FID = h5open(inputs.DB_Name, "w")
   saveCounter::Int = 1
+  epsilon = 1e-3
   for ii in eachindex(z)[2:end]
     #RTC.khi_eff = khiarray[ii]
     #misc.RTC = RTC
     A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
     effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
     NcArray[ii] = 0
-   # if zsave[saveCounter] == z[ii-1] || ii == length(z)
-    if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)
+    # if zsave[saveCounter] == z[ii-1] || ii == length(z)
+    if (saveCounter <= length(zsave) && (zsave[saveCounter]- z[ii-1])/z[ii-1] < epsilon) || ii == length(z)
+    # if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)
       ATHz = A_komp.ATHz
       Aop = A_komp.Aop
       kdz = RTC.k_OMEGA .* z[ii]
