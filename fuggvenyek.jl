@@ -69,7 +69,8 @@ function neo(lambda, T, cry)
 end
 
 function ngp(lambda, T, cry)
-    # lambda1 = lambda * 1e6      # 
+    # lambda1 = lambda * 1e6      #
+  ng::Float64 = 1.
   if cry == 4
     @variables l
     lambda1 = lambda * 1e6
@@ -83,7 +84,6 @@ function ngp(lambda, T, cry)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1;
     ng = Symbolics.value(substitute(a, l => lambda1))
-    return ng
   elseif cry == 3
     @variables l
     lambda1 = lambda * 1e6
@@ -145,7 +145,7 @@ function nTHzo(omega, T, cry, Nc=0)
     B = 2.07e-2 .* 1e12 .^ -2
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
-  elseif cry == 2
+  else cry == 2
       hbar = 6.582119569e−16
     # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
       e0 = 2.28
@@ -160,7 +160,7 @@ function nTHzo(omega, T, cry, Nc=0)
       fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
       fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
 
-      nTHz = real.( sqrt.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) )
+      nTHz = real.( sqrt.( complex.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) ) )
 
       # SCRIPT BELOW IS USING GENERAL EXPRESSION OF THE REF INDEX. HOWEVER, IT DOESN'T WORK PROPERLY FOR VALUES BELOW 2.3 EV
 
@@ -187,34 +187,43 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
 
   At = ifft(Aop .* 2 * pi * misc.RTC.dnu * NN)
   It = misc.NC.e0 / 2 * misc.NC.c0 * misc.RTC.pumpRefInd * abs.(ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) * 2 * pi * misc.RTC.dnu * NN)) .^ 2
-
+    # println("At = $(sum(abs.(At))) \t It = $(sum(abs.(It)))")
+            
   Nt = misc.RTC.betaN .* cumsum(It .^ misc.IN.MPAorder) .* misc.RTC.dt / misc.IN.MPAorder / misc.NC.hv / misc.RTC.omega0
+    # println("Nt = $(sum(abs.(Nt)))")
 
   ITHzt = abs.(ifft(ATHz .* exp.(-1im * kdz))) .^ 2
   ITHzt ./= maximum(ITHzt)
   THzint = sum(ITHzt)
+    # println("THzint = $(sum(abs.(THzint)))")
+    
 
   THzint > 0 ? Neff = sum(Nt .* ITHzt) ./ THzint : Neff = 0
 
   dkdz = real.(misc.RTC.omega .* nTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)) / misc.NC.c0
+    # println("dkdz = $(sum(abs.(dkdz)))")
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
+    # println("n2pm = $(sum(abs.(n2pm)))")
 
   mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .*
       abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
+    # println("mpaPump = $(sum(abs.(mpaPump)))")
 
   thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
+        # println("thzAbsorption = $(sum(abs.(thzAbsorption)))")
 
   # thzAbsorption = 2 * misc.RTC.omega / misc.NC.c0 .* imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)))) #
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
 
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
-  temp11 = temp11[NN:end] .* exp.(1im .* kdz) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ dkdz) .* misc.RTC.domega -
-      1 .* thzAbsorption / 2 .* ATHz
+  temp11 = ( temp11[NN:end] .* exp.(1im .* kdz) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ dkdz) .* misc.RTC.domega
+             -1 .* thzAbsorption / 2 .* ATHz )
   temp11[1] = 0
   #  return temp11
   #end
+        # println("tamp11 = $(sum(abs.(temp11)))")
 
   #t2 = begin
   temp21 = conv(reverse(conj(ATHz) .* exp.(1im .* kdz)), Aop .* exp.(-1im .* misc.RTC.k_omega .* z))
@@ -223,6 +232,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   temp22 = temp22[1:NN] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp20 = -mpaPump - n2pm - 1im * khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* (temp21 + temp22) .* misc.RTC.domega #=-n2pm -mpaPump=#
   temp20[1] = 0
+        # println("temp02 = $(sum(abs.(temp20)))")
   #= temp23 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), ASH .* exp.(-1im .* misc.RTC.k_omegaSH .* z)) .* misc.RTC.domega
   temp23 = -1 ./ cos(misc.RTC.gamma) .* 1im .* misc.RTC.deff .* misc.RTC.omega .^ 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* temp23[NN:end] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp24 = temp20 + temp23
@@ -376,9 +386,11 @@ function deff(cry)
   return deff_
 end
 
-function aTHzo(omega, T, cry)
+function aTHzo(omega, T, cry, NNc = 0)
   if cry == 4
-    alpha = -2 .* omega / 3e8 .* imag(sqrt.(er(omega, T, cry)))
+    alpha = 2 .* omega / 3e8 .* imag(sqrt.(er(omega, T, cry)))
+  elseif cry == 3
+      alpha = 2 .* omega / 3e8 .* imag.(sqrt.(complex.(er(omega, T, cry, NNc))))
   elseif cry == 0
     nu = omega ./ 2 ./ pi
     a0 = 0.69e2 .* 1e12 .^ -2
@@ -395,16 +407,16 @@ function aTHzo(omega, T, cry)
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
-              alpha[i] = 2 * omega[i] / 3e8 * abs(imag( sqrt( ϵ_ω ) ))
-          elseif (hbar*omega[i]) < 2.3
+              alpha[i] = 2 * omega[i] / 3e8 * abs(imag( sqrt(complex( ϵ_ω )) ))
+          elseif (hbar*omega[i]) < 2.3 # I am only extending the above equation to higher frequencies, CHECK when possible
               Ω_TO = 2*pi*5.32e12
               ϵ_el = 7.44
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
-              ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
-              alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt( ϵ_ω ) ) )
+              ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12) 
+              alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt(complex.( ϵ_ω )) ) )
           else
-              alpha[i] = 2 * omega[i] / 3e8 * abs(imag(sqrt(er(omega[i], T, cry)[i])))
+              alpha[i] = 2 * omega[i] / 3e8 * abs(imag(sqrt(complex(er(omega[i], T, cry)[i]))))
           end
       end
       

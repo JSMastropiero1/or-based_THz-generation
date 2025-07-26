@@ -63,7 +63,7 @@ function runcalc(inputs::userInputs = userInputs())
 
   if inputs.periodic_poled == 1
     if inputs.period_length == 0
-      Lambda = c/nu0/(nTHz-ngp0)
+      Lambda = c/nu0/abs(nTHz-ngp0)
     else
       Lambda = inputs.period_length
     end
@@ -211,14 +211,18 @@ function runcalc(inputs::userInputs = userInputs())
 
   
   ATHz = zeros(size(Aop))
-
+  println("Step 0 \t ATHz = $(sum(ATHz)) \t Aop = $(sum(Aop))")
+    
   pF = sum(abs.(Aop) .^ 2) * np0
 
   FI = 4 * nTHz .^ 2 ./ (1 + nTHz) .^ 2
   FA = 2 * nTHz ./ (1 + nTHz)
 
-  A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
-  # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
+  # A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
+  A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
+  ATHz = A_komp.ATHz
+  Aop = A_komp.Aop
+  println("Step 1 \t ATHz = $(sum(ATHz)) \t Aop = $(sum(Aop))")
 
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
@@ -233,12 +237,16 @@ function runcalc(inputs::userInputs = userInputs())
   FID = h5open(inputs.DB_Name, "w")
   saveCounter::Int = 1
   epsilon = 1e-3
+    # println("Loop begins: \n")
   for ii in eachindex(z)[2:end]
     #RTC.khi_eff = khiarray[ii]
     #misc.RTC = RTC
     A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
     effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
     NcArray[ii] = 0
+    ATHz = A_komp.ATHz
+    Aop = A_komp.Aop
+    # println("Step $(ii) \t ATHz = $(sum(abs.(ATHz))) \t Aop = $(sum(abs.(Aop)))")
     # if zsave[saveCounter] == z[ii-1] || ii == length(z)
     if (saveCounter <= length(zsave) && (zsave[saveCounter]- z[ii-1])/z[ii-1] < epsilon) || ii == length(z)
     # if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)
