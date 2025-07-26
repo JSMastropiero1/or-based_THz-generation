@@ -1,4 +1,5 @@
 include("typedefs.jl")
+using Waveforms
 
 function deffTHz(cry)
   if cry == 0 # LN
@@ -15,6 +16,11 @@ function deffTHz(cry)
   return deff_
 end
 
+function khi_eff_QPM(cry, z, Λ)
+    khi_eff_QPM_ = 2 * deffTHz(cry) * squarewave1.(z/Λ)
+    return khi_eff_QPM_
+end
+    
 function neo(lambda, T, cry)
   if cry == 4 #GaAs Skauli et al. 2003 0.97-17 um
     l = lambda * 1e6

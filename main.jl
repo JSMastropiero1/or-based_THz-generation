@@ -3,6 +3,7 @@ using FFTW
 using DSP
 using Base.Threads
 using HDF5
+using Waveforms
 
 include("fuggvenyek.jl")
 include("typedefs.jl")
@@ -47,7 +48,7 @@ function runcalc(inputs::userInputs = userInputs())
 
 
   lambda = 2 * pi * c ./ omega
-  lambda[1] = lambda[2] # 'cause omega[0] = 0
+  lambda[1] = lambda[2] # 'cause omega[1] = 0
   ngp0 = ngp(lambda0, T, cry)
   np0 = neo(lambda0, T, cry)
   ngpSH = ngp(lambda0 / 2, T, cry)
@@ -61,6 +62,7 @@ function runcalc(inputs::userInputs = userInputs())
     gamma = 0
   end;
 
+#=    
   if inputs.periodic_poled == 1
     if inputs.period_length == 0
       Lambda = c/nu0/abs(nTHz-ngp0)
@@ -71,7 +73,7 @@ function runcalc(inputs::userInputs = userInputs())
       dz =Lambda/10;
       LI = 10;
     else
-      dz = Lambda/round(Lambda/dz);
+        dz = Lambda/round(Lambda/dz);
       LI = trunc(Lambda/dz/2);
     end
   else
@@ -81,7 +83,7 @@ function runcalc(inputs::userInputs = userInputs())
   for ii in 1:length(z)
     khiarray[ii] = (-1)^(trunc(ii/LI))*khi_eff
   end
-
+=#
 
   if inputs.chirped>inputs.tau
     GDD = inputs.tau^2/(4*log(2))*sqrt(inputs.chirped^2/inputs.tau^2-1)
@@ -211,18 +213,22 @@ function runcalc(inputs::userInputs = userInputs())
 
   
   ATHz = zeros(size(Aop))
-  println("Step 0 \t ATHz = $(sum(ATHz)) \t Aop = $(sum(Aop))")
+    ASH = zeros(size(Aop))
     
   pF = sum(abs.(Aop) .^ 2) * np0
 
-  FI = 4 * nTHz .^ 2 ./ (1 + nTHz) .^ 2
-  FA = 2 * nTHz ./ (1 + nTHz)
 
+  FA = 2 * nTHz ./ (1 + nTHz) # Fresnel Fielf transmission coeffient for air-crystal interface
+    FI = FA .^2
+
+    # Diferential equations
   # A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
   A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
-  ATHz = A_komp.ATHz
-  Aop = A_komp.Aop
-  println("Step 1 \t ATHz = $(sum(ATHz)) \t Aop = $(sum(Aop))")
+    # A_komp::COdifferentialEqInputs = COdifferentialEqInputs(Aop = Aop, ATHZ = ATHz, ASH = ASH)
+
+
+    ATHz = A_komp.ATHz
+    Aop = A_komp.Aop
 
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
@@ -237,6 +243,17 @@ function runcalc(inputs::userInputs = userInputs())
   FID = h5open(inputs.DB_Name, "w")
   saveCounter::Int = 1
   epsilon = 1e-3
+    
+    if inputs.periodic_poled == 1
+        if inputs.period_length == 0
+            Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp)
+        else
+            Λ_crystal = inputs.period_length
+        end
+    else
+        Λ_crystal = z_vegso + 0.1
+    end
+    khiarray = khi_eff_QPM.(cry, z, Λ_crystal)
     # println("Loop begins: \n")
   for ii in eachindex(z)[2:end]
     #RTC.khi_eff = khiarray[ii]
