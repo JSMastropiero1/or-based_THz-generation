@@ -47,6 +47,7 @@ function neo(lambda, T, cry)
     l = lambda .* 1e6
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
+    #=
     hbar = 6.582119569e−16
     ν = 3e8 ./ lambda
     # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
@@ -70,13 +71,16 @@ function neo(lambda, T, cry)
      # end
     # omega = 2*pi*3e8 ./ lambda
     # n = real.(sqrt.(er.(omega, T, cry)))
+    =#
+    lambda1 = lambda *1e6
+    n = @. real( sqrt( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ))
   end
   return n
 end
 
-function ngp(lambda, T, cry)
+function ngp(lambda, T, cry)::Float64
     # lambda1 = lambda * 1e6      #
-  ng::Float64 = 1.
+  # ng::Float64 = 1.
   if cry == 4
     @variables l
     lambda1 = lambda * 1e6
@@ -108,7 +112,7 @@ function ngp(lambda, T, cry)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
     ng = Symbolics.value(substitute(a, l => lambda1))
-
+      # LN
   elseif cry == 0
     @variables l
     lambda1 = lambda .* 1e6
@@ -116,23 +120,25 @@ function ngp(lambda, T, cry)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
     ng = Symbolics.value(substitute(a, l => lambda1))
+      # ZnTe
   elseif cry == 2
-    # #
+    #
+    #=
     hbar = 6.582119569e−16
-    ν = 3e8 / lambda
-    omega = 2*pi*ν
+    omega = 2*pi*3e8/lambda
     if (hbar * omega) < 2.3 # Paper provides refractive index value below threshold
         n = refIndex_ZnTe(omega)
-        dndω = dfridr(refIndex_ZnTe, omega, 0.99/hbar)
+        dndω = dfridr(refIndex_ZnTe, omega, 1.99/hbar)
 
         ng = n + omega*dndω
      else
-        @variables l
-        lambda1 = lambda .* 1e6
-        n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
-        a = n0 - l * Symbolics.derivative(n0,l)
-        ng = Symbolics.value(substitute(a, l => lambda1))
-     end
+    =#
+      @variables l
+      lambda1 = lambda .* 1e6
+      n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
+      a = n0 - l * Symbolics.derivative(n0,l)
+      ng = Symbolics.value(substitute(a, l => lambda1))
+     # end
   else
       println("Crystal value was not found!\n")
   end
@@ -152,6 +158,7 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   else cry == 2
+      #=
       hbar = 6.582119569e−16
     # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
       e0 = 2.28
@@ -169,7 +176,7 @@ function nTHzo(omega, T, cry, Nc=0)
       nTHz = real.( sqrt.( complex.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) ) )
 
       # SCRIPT BELOW IS USING GENERAL EXPRESSION OF THE REF INDEX. HOWEVER, IT DOESN'T WORK PROPERLY FOR VALUES BELOW 2.3 EV
-
+      =#
       # hbar = 6.582119569e−16
       # @inbounds for i in eachindex(omega)
       #     if (hbar*omega[i]) > 2.3
@@ -179,6 +186,8 @@ function nTHzo(omega, T, cry, Nc=0)
       #         nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
       #     end
       # end
+      ν_THz = omega./2/pi*1e-12
+      nTHz = @. real.( sqrt ((289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) )
   end
   return nTHz
 end
@@ -572,7 +581,6 @@ end
 
 function domainPeriod(nu_THz, lambda, T, cry)
     Λ = 3e8 / (nu_THz .* abs( nTHzo.(2*pi.*nu_THz, T, cry) - ngp(lambda, T, cry)) )
-    # println("Domain period is ", Λ*1e6, " um")
     return Λ
 end
 

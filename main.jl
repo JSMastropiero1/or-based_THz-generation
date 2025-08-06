@@ -246,7 +246,7 @@ function runcalc(inputs::userInputs = userInputs())
     
     if inputs.periodic_poled == 1
         if inputs.period_length == 0
-            Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp)
+            Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp0)
         else
             Λ_crystal = inputs.period_length
         end
@@ -261,8 +261,6 @@ function runcalc(inputs::userInputs = userInputs())
     A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
     effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
     NcArray[ii] = 0
-    ATHz = A_komp.ATHz
-    Aop = A_komp.Aop
     # println("Step $(ii) \t ATHz = $(sum(abs.(ATHz))) \t Aop = $(sum(abs.(Aop)))")
     # if zsave[saveCounter] == z[ii-1] || ii == length(z)
     if (saveCounter <= length(zsave) && (zsave[saveCounter]- z[ii-1])/z[ii-1] < epsilon) || ii == length(z)
