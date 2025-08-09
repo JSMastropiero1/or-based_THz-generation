@@ -33,9 +33,9 @@ end =#
   Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity 
   IntGTcorrection::Int = 1 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
   dz::Float64 = 2.5e-6 # 5e-6
-  nu0::Float64 = 1.5e12 #80 um -> 0.7 THz ->700nm
-  z_end::Float64 = 2.6805853236708336e-5*50 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "./results/3test"
+  nu0::Float64 = 2.5e12 #80 um -> 0.7 THz ->700nm
+  z_end::Float64 = 0.00022716993130612385*1 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "./results/1test"
   DifferentialEquationSum::Int = 0
   cry::Int = 2 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
   T::Float64 = 300

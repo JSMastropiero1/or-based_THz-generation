@@ -4,11 +4,11 @@ include("main.jl")
 
 # taus = 50e-15:150e-15:0.9e-12
 
-frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12,  2e12, 3e12]
+frequencies = [1.5e12, 2e12, 2.5e12, 3e12,  4e12, 5e12]
 
 folderPath =  "./results/frequencies/"
 
-names = [folderPath*"0.35THz", folderPath*"0.5THz", folderPath*"1THz", folderPath*"1.5THz", folderPath*"2THz", folderPath*"3THz"]
+names = [folderPath*"1.5THz", folderPath*"2THz", folderPath*"2.5THz", folderPath*"3THz", folderPath*"4THz", folderPath*"5THz"]
 
 #=
 crystal_lengths = [3 * domainPeriod(2*pi*frequencies[1], 1.7e-6, 300, 2),
@@ -18,7 +18,7 @@ crystal_lengths = [3 * domainPeriod(2*pi*frequencies[1], 1.7e-6, 300, 2),
                    3 * domainPeriod(2*pi*frequencies[5], 1.7e-6, 300, 2),
                    3 * domainPeriod(2*pi*frequencies[6], 1.7e-6, 300, 2)]
 =#
-crystal_lengths = 3*domainPeriod.(frequencies, 1.7e-6, 300, 2)
+crystal_lengths = 3 .* domainPeriod.(frequencies, 1.7e-6, 300, 2)
 
 etalon1 = [frequencies[1], names[1], crystal_lengths[1]]
 etalon2 = [frequencies[2], names[2], crystal_lengths[2]]

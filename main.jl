@@ -61,8 +61,7 @@ function runcalc(inputs::userInputs = userInputs())
   else
     gamma = 0
   end;
-
-#=    
+#=
   if inputs.periodic_poled == 1
     if inputs.period_length == 0
       Lambda = c/nu0/abs(nTHz-ngp0)
@@ -83,18 +82,28 @@ function runcalc(inputs::userInputs = userInputs())
   for ii in 1:length(z)
     khiarray[ii] = (-1)^(trunc(ii/LI))*khi_eff
   end
-=#
-
+=#      
+    if inputs.periodic_poled == 1
+        if inputs.period_length == 0
+            Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp0)
+        else
+            Λ_crystal = inputs.period_length
+        end
+    else
+        Λ_crystal = z_vegso + 0.1
+    end
+    khiarray = khi_eff_QPM.(cry, z, Λ_crystal)
+    
   if inputs.chirped>inputs.tau
     GDD = inputs.tau^2/(4*log(2))*sqrt(inputs.chirped^2/inputs.tau^2-1)
   else
     GDD = 0
   end
   
-  n_omega = neo(lambda, T, cry)
-  k_OMEGA = real(omega .* nTHzo(omega, T, cry) / c)
+  n_omega = neo.(lambda, T, cry)
+  k_OMEGA = real(omega .* nTHzo.(omega, T, cry) / c)
   k_OMEGA0 = real(omega .* nTHzo(2 * pi * nu0, T, cry) / c)
-
+    
   ddk_omega = -ngp0 .^ 2 / omega0 / c / np0 * tan(gamma)^2
   k_omega = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- omega0) .^ 2 / 2 .* ddk_omega))
   ddk_omegaSH = -ngpSH .^ 2 / omega0 / 2 / c / npSH * tan(gamma)^2
@@ -110,7 +119,7 @@ function runcalc(inputs::userInputs = userInputs())
     end
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
     Aot = A0t .* exp.(-2 * log(2) .* t .^ 2 / tau^2) .* exp.(1im * omega0 * t)
-    Aop = fft(Aot) .* exp.( 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi
+     Aop = fft(Aot) .* exp.( 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi
   elseif inputs.multipulse_technique == 1
     if inputs.Intcorrection == 1
       I0 = I0*sqrt(inputs.tau^4+(4*log(2)*GDD)^2)/inputs.tau^2
@@ -243,18 +252,7 @@ function runcalc(inputs::userInputs = userInputs())
   FID = h5open(inputs.DB_Name, "w")
   saveCounter::Int = 1
   epsilon = 1e-3
-    
-    if inputs.periodic_poled == 1
-        if inputs.period_length == 0
-            Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp0)
-        else
-            Λ_crystal = inputs.period_length
-        end
-    else
-        Λ_crystal = z_vegso + 0.1
-    end
-    khiarray = khi_eff_QPM.(cry, z, Λ_crystal)
-    # println("Loop begins: \n")
+
   for ii in eachindex(z)[2:end]
     #RTC.khi_eff = khiarray[ii]
     #misc.RTC = RTC

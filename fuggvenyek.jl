@@ -56,6 +56,7 @@ function neo(lambda, T, cry)
     a0 = 17.8
     b0 = 1.5
     Γ = 0.18
+      
     hw = hbar .* 2*pi*ν
         
     χ0  = (hw .+ 1im * Γ) ./ e0
@@ -73,7 +74,7 @@ function neo(lambda, T, cry)
     # n = real.(sqrt.(er.(omega, T, cry)))
     =#
     lambda1 = lambda *1e6
-    n = @. real( sqrt( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ))
+    n = @. real( sqrt( complex( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ) ) )
   end
   return n
 end
@@ -135,7 +136,7 @@ function ngp(lambda, T, cry)::Float64
     =#
       @variables l
       lambda1 = lambda .* 1e6
-      n0 = real.(sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) ) )
+      n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
       a = n0 - l * Symbolics.derivative(n0,l)
       ng = Symbolics.value(substitute(a, l => lambda1))
      # end
@@ -187,7 +188,11 @@ function nTHzo(omega, T, cry, Nc=0)
       #     end
       # end
       ν_THz = omega./2/pi*1e-12
-      nTHz = @. real.( sqrt ((289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) )
+      if ν_THz > 4
+          nTHz = 3.83225393375308
+      else
+          nTHz = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
+      end
   end
   return nTHz
 end
@@ -318,7 +323,7 @@ function diffegy_conv(z, A_kompozit::LNeqInputs, khi, misc::miscInput)::LNeqInpu
 
   At = ifft(Aop .* 2 * pi * misc.RTC.dnu * NN)
 
-  n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
+  n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 .* abs.(At) .^ 2 .* At) ./ misc.RTC.dnu / 2 / pi / NN
 
   thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
@@ -326,11 +331,14 @@ function diffegy_conv(z, A_kompozit::LNeqInputs, khi, misc::miscInput)::LNeqInpu
 
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
-  temp11 = temp11[NN:end] .* exp.(1im .* misc.RTC.k_OMEGA .* z) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA) .* misc.RTC.domega - 1 .* thzAbsorption / 2 .* ATHz
+  temp11 = temp11[NN:end] .* exp.(1im .* misc.RTC.k_OMEGA .* z) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA) .* misc.RTC.domega .- 1 .* thzAbsorption ./ 2 .* ATHz
   temp11[1] = 0
   #  return temp11
   #end
-
+    # println(sum((-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA) .* misc.RTC.domega))
+    # println(sum(( 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA)))
+    # println(sum((misc.RTC.omega ./ misc.RTC.k_OMEGA)))
+    
   #t2 = begin
   temp21 = conv(reverse(conj(ATHz) .* exp.(1im .* misc.RTC.k_OMEGA .* z)), Aop .* exp.(-1im .* misc.RTC.k_omega .* z))
   temp21 = temp21[NN:end] .* exp.(1im .* misc.RTC.k_omega .* z)
