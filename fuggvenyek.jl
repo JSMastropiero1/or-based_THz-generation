@@ -188,8 +188,8 @@ function nTHzo(omega, T, cry, Nc=0)
       #     end
       # end
       ν_THz = omega./2/pi*1e-12
-      if ν_THz > 4
-          nTHz = 3.83225393375308
+      if ν_THz > 5.2
+          nTHz = 7.740788804815358
       else
           nTHz = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
       end
@@ -430,14 +430,14 @@ function aTHzo(omega, T, cry, NNc = 0)
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
-              alpha[i] = 2 * omega[i] / 3e8 * abs(imag( sqrt(complex( ϵ_ω )) ))
+              alpha[i] = 2 * omega[i] / 3e8 * abs(imag( sqrt(complex( ϵ_ω )) )) * 1e2 # last term because alpha is given in cm-1
           elseif (hbar*omega[i]) < 2.3 # I am only extending the above equation to higher frequencies, CHECK when possible
               Ω_TO = 2*pi*5.32e12
               ϵ_el = 7.44
               ϵ_st = 2.58
               γ = 2*pi*0.025e12
               ϵ_ω = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12) 
-              alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt(complex.( ϵ_ω )) ) )
+              alpha[i] = 2 * 4.81e12 / 3e8 * abs( imag( sqrt(complex.( ϵ_ω )) ) ) * 1e2
           else
               alpha[i] = 2 * omega[i] / 3e8 * abs(imag(sqrt(complex(er(omega[i], T, cry)[i]))))
           end

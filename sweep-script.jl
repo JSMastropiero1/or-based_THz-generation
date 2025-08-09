@@ -6,20 +6,14 @@ include("main.jl")
 
 frequencies = [1.5e12, 2e12, 2.5e12, 3e12,  4e12, 5e12]
 
-folderPath =  "./results/frequencies/"
+folderPath =  "./results/gt-fixedFreq-diffThicknesses/"
 
-names = [folderPath*"1.5THz", folderPath*"2THz", folderPath*"2.5THz", folderPath*"3THz", folderPath*"4THz", folderPath*"5THz"]
+# names = [folderPath*"1.5THz", folderPath*"2THz", folderPath*"2.5THz", folderPath*"3THz", folderPath*"4THz", folderPath*"5THz"]
+# names = [folderPath*"0.5", folderPath*"1", folderPath*"1.5", folderPath*"2", folderPath*"2.5"]
+names = [folderPath*"x1", folderPath*"x2", folderPath*"x3", folderPath*"x4"]
 
-#=
-crystal_lengths = [3 * domainPeriod(2*pi*frequencies[1], 1.7e-6, 300, 2),
-                   3 * domainPeriod(2*pi*frequencies[2], 1.7e-6, 300, 2),
-                   3 * domainPeriod(2*pi*frequencies[3], 1.7e-6, 300, 2),
-                   3 * domainPeriod(2*pi*frequencies[4], 1.7e-6, 300, 2),
-                   3 * domainPeriod(2*pi*frequencies[5], 1.7e-6, 300, 2),
-                   3 * domainPeriod(2*pi*frequencies[6], 1.7e-6, 300, 2)]
-=#
 crystal_lengths = 3 .* domainPeriod.(frequencies, 1.7e-6, 300, 2)
-
+#=
 etalon1 = [frequencies[1], names[1], crystal_lengths[1]]
 etalon2 = [frequencies[2], names[2], crystal_lengths[2]]
 etalon3 = [frequencies[3], names[3], crystal_lengths[3]]
@@ -28,22 +22,27 @@ etalon5 = [frequencies[5], names[5], crystal_lengths[5]]
 etalon6 = [frequencies[6], names[6], crystal_lengths[6]]
 
 etalons = [etalon1, etalon2, etalon3, etalon4, etalon5, etalon6]
-
-#=
-params1 = [taus[1], names[1]]
-params2 = [taus[2], names[2]]
-params3 = [taus[3], names[3]]
-params4 = [taus[4], names[4]]
-params5 = [taus[5], names[5]]
-params6 = [taus[6], names[6]]
-
-params = [params1, params2, params3, params4, params5, params6]
 =#
+steps = 0.5e-6:0.5e-6:2.5e-6
+gt_TimeDelays = [1, 2, 3, 4] ./ (2.5e12)
 
-@threads for etalon in etalons
-  runcalc(userInputs(nu0 = etalon[1],
-                     DB_Name = etalon[2],
-                     z_end = etalon[3]
-                     )
+etalon1 = [gt_TimeDelays[1], names[1]]
+etalon2 = [gt_TimeDelays[2], names[2]]
+etalon3 = [gt_TimeDelays[3], names[3]]
+etalon4 = [gt_TimeDelays[4], names[4]]
+################################################################
+
+param1 = [steps[1], names[1]]
+param2 = [steps[2], names[2]]
+param3 = [steps[3], names[3]]
+param4 = [steps[4], names[4]]
+param5 = [steps[5], names[5]]
+
+params = [param1, param2, param3, param4, param5]
+
+@threads for param in params
+  runcalc(userInputs(dz = param[1],
+                     DB_Name = param[2])
           )
 end
+
