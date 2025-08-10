@@ -473,78 +473,88 @@ function er(omega, T, cry, Nc=0)
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
 
   elseif cry == 2 # ZnTe
-
-    hbar = 6.582119569e-16 # in eV sec
-    
-
+      hbar = 6.582119569e-16 # in eV sec
+      er_ = Vector{Float64}(undef, length(omega))
+      @inbounds for i in eachindex(omega)
+           # Taken from Gallot, Guilhem, et al. "Measurements of the THz absorption..." Applied Physics Letters 74.23 (1999): 3450-3452.
+          if (hbar*omega[i]) < 0.019851285
+              Ω_TO = 2*pi*5.32e12
+              ϵ_el = 7.44
+              ϵ_st = 2.58
+              γ = 2*pi*0.025e12
+              er_[i] = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
+          elseif (hbar*omega[i]) < 2.3 # I am only extending the above equation to higher frequencies, CHECK when possible
+              Ω_TO = 2*pi*5.32e12
+              ϵ_el = 7.44
+              ϵ_st = 2.58
+              γ = 2*pi*0.025e12
+              er_[i] = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
+          else
     # Constants provided by Sato, Kohzo, and Sadao Adachi. "Optical properties of ZnTe." Journal of applied physics 73.2 (1993): 926-931.
-    e0 = 2.28
-    e0delta = 3.2
-    g0 = 10e-3
-    a = 15
-    a0x = 0.007
-    Gamma = 20e-3
-    e1 = 3.78
-    e1delta = 4.34
-    g1 = 0.19
-    g1s = 0.19
-    b1 = 2.4
-    b2 = 0.75
-    b1x = 1.62
-    b2x = 0.75
-    Gamma2 = 017
-    e2 = 5.23
-    c = 1.4
-    gamma = 0.17
-    e1_inf = 0.5
+              e0 = 2.28
+              e0delta = 3.2
+              g0 = 10e-3
+              a = 15
+              a0x = 0.007
+              Gamma = 20e-3
+              e1 = 3.78
+              e1delta = 4.34
+              g1 = 0.19
+              g1s = 0.19
+              b1 = 2.4
+              b2 = 0.75
+              b1x = 1.62
+              b2x = 0.75
+              Gamma2 = 017
+              e2 = 5.23
+              c = 1.4
+              gamma = 0.17
+              e1_inf = 0.5
 
-    eps1 = Vector{ComplexF64}(undef, length(omega))
-    eps36 = Vector{ComplexF64}(undef, length(omega))
-    eps4 = Vector{ComplexF64}(undef, length(omega))
-    eps7 = Vector{ComplexF64}(undef, length(omega))
-    er_ = Vector{ComplexF64}(undef, length(omega))
+              eps1 = Vector{ComplexF64}(undef, length(omega))
+              eps36 = Vector{ComplexF64}(undef, length(omega))
+              eps4 = Vector{ComplexF64}(undef, length(omega))
+              eps7 = Vector{ComplexF64}(undef, length(omega))
+              hw = hbar * omega[i]
+              χ0  = (hw + im * Gamma) / e0
+              χs0 = (hw + im * Gamma) / e0delta
 
-    @inbounds for i in eachindex(omega)
-        hw = hbar * omega[i]
-        χ0  = (hw + im * Gamma) / e0
-        χs0 = (hw + im * Gamma) / e0delta
+              fχ0  = (2 - sqrt(1 + χ0) - sqrt(1 - χ0)) / χ0^2
+              fχs0 = (2 - sqrt(1 + χs0) - sqrt(1 - χs0)) / χs0^2
 
-        fχ0  = (2 - sqrt(1 + χ0) - sqrt(1 - χ0)) / χ0^2
-        fχs0 = (2 - sqrt(1 + χs0) - sqrt(1 - χs0)) / χs0^2
+              eps1[i] = a * e0^(-1.5) * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0)
 
-        eps1[i] = a * e0^(-1.5) * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0)
+              # eps36 in-place
+              sum36 = 0.0 + 0.0im
+              for n = 1:50
+                  term1 = a0x / n^3 * (
+                      1 / (e0 - g0 / n^2 - hw - im * Gamma) +
+                          0.5 / (e0delta - g0 / n^2 - hw - im * Gamma)
+                  )
+                  term2 = (1 / (2*n -1)^3) * (
+                      b1x / (e1 - g1 / (2*n - 1)^2 - hw - im * Gamma2) +
+                          b2x / (e1delta - g1s / (2*n - 1)^2 - hw - im * Gamma2)
+                  )
+                  sum36 += term1 + term2
+              end
+              eps36[i] = sum36
+              
+              χ1d  = (hw + im * Gamma) / e1
+              χ1sd = (hw + im * Gamma) / e1delta
+              eps4[i] = -b1 / χ1d^2 * log(1 - χ1d^2) - b2 / χ1sd^2 * log(1 - χ1sd^2)
 
-        # eps36 in-place
-        sum36 = 0.0 + 0.0im
-        for n = 1:50
-            term1 = a0x / n^3 * (
-                1 / (e0 - g0 / n^2 - hw - im * Gamma) +
-                0.5 / (e0delta - g0 / n^2 - hw - im * Gamma)
-            )
-            term2 = (1 / (2*n -1)^3) * (
-                b1x / (e1 - g1 / (2*n - 1)^2 - hw - im * Gamma2) +
-                b2x / (e1delta - g1s / (2*n - 1)^2 - hw - im * Gamma2)
-            )
-            sum36 += term1 + term2
-        end
-        eps36[i] = sum36
+              χ2 = hw / e2
+              eps7[i] = c / (1 - χ2^2 - im * χ2 * gamma)
 
-        χ1d  = (hw + im * Gamma) / e1
-        χ1sd = (hw + im * Gamma) / e1delta
-        eps4[i] = -b1 / χ1d^2 * log(1 - χ1d^2) -
-                  b2 / χ1sd^2 * log(1 - χ1sd^2)
+              # Real part scaled by e1_inf
+              # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
+              # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
 
-        χ2 = hw / e2
-        eps7[i] = c / (1 - χ2^2 - im * χ2 * gamma)
-
-        # Real part scaled by e1_inf
-        # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-        # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-
-        er_[i] = e1_inf + eps1[i] + eps36[i] + eps4[i] + eps7[i]
-    end
+              er_[i] = e1_inf + eps1[i] + eps36[i] + eps4[i] + eps7[i]
+          end
+      end
+      return er_
   end
-  return er_
 end
 
     

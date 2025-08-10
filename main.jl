@@ -61,7 +61,7 @@ function runcalc(inputs::userInputs = userInputs())
   else
     gamma = 0
   end;
-#=
+
   if inputs.periodic_poled == 1
     if inputs.period_length == 0
       Lambda = c/nu0/abs(nTHz-ngp0)
@@ -82,7 +82,7 @@ function runcalc(inputs::userInputs = userInputs())
   for ii in 1:length(z)
     khiarray[ii] = (-1)^(trunc(ii/LI))*khi_eff
   end
-=#      
+#=      
     if inputs.periodic_poled == 1
         if inputs.period_length == 0
             Λ_crystal = 3e8 / nu0 / abs(nTHz - ngp0)
@@ -93,7 +93,7 @@ function runcalc(inputs::userInputs = userInputs())
         Λ_crystal = z_vegso + 0.1
     end
     khiarray = khi_eff_QPM.(cry, z, Λ_crystal)
-    
+=#  
   if inputs.chirped>inputs.tau
     GDD = inputs.tau^2/(4*log(2))*sqrt(inputs.chirped^2/inputs.tau^2-1)
   else
