@@ -73,10 +73,13 @@ function neo(lambda, T, cry)
     # omega = 2*pi*3e8 ./ lambda
     # n = real.(sqrt.(er.(omega, T, cry)))
     =#
-    lambda1 = lambda *1e6
-    n = @. real( sqrt( complex( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ) ) )
+    # lambda1 = lambda *1e6
+    #   n = @. real( sqrt( complex( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ) ) )
+      lambda1 = lambda .* 1e6
+      n = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/(lambda1^2 - 56.5^2 + 1im) ) ) )
+      # I slightly modified the formula to avoid divergence
   end
-  return n
+    return n
 end
 
 function ngp(lambda, T, cry)::Float64
@@ -136,7 +139,8 @@ function ngp(lambda, T, cry)::Float64
     =#
       @variables l
       lambda1 = lambda .* 1e6
-      n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
+      # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
+      n0 = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/((lambda1/56.5)^2 - 1) )))
       a = n0 - l * Symbolics.derivative(n0,l)
       ng = Symbolics.value(substitute(a, l => lambda1))
      # end
@@ -159,25 +163,95 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   else cry == 2
+      hbar = 6.582119569e−16
+      nTHz = Vector{Float64}(undef, length(omega))
+      @inbounds for i in eachindex(omega)
+          if (omega[i])< (2*pi*2.2e12)
+              ϵ_inf = 6.2
+              ϵ0 = 8.3
+              δ = 0.075
+              N = 2.4
+              λ_I = 56.5e-6
+              ω_I = 2*pi*3e8 / λ_I
+              Ω = omega[i] / ω_I
+              ϵ1 = ϵ_inf + (ϵ0 - ϵ_inf)*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
+              ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
+              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+          else
+              ϵ_inf = 6.2
+              ϵ0 = 8.3
+              δ = 0.075
+              N = 2.4
+              λ_I = 56.5e-6
+              ω_I = 2*pi*3e8 / λ_I
+              Ω = omega[i] / ω_I
+              ϵ1 = ϵ_inf + (ϵ0 - ϵ_inf)*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
+              ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
+              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+          end
+          #=
+          if (omega[i]) < (2*pi*3.5e12)
+              Ω_TO = 2*pi*5.32e12
+              ϵ_el = 7.44
+              ϵ_st = 2.58
+              γ = 2*pi*0.025e12
+              er_ = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
+              nTHz[i] = real( sqrt( complex( er_  ) ) )
+          else
+              ϵ_inf = 6.7
+              δ = 0.017
+              N = 2.4
+              λ_I = 56.5e-6
+              ω_I = 2*pi*3e8 / λ_I
+              Ω = omega[i] / ω_I
+              ϵ1 = ϵ_inf + N*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
+              ϵ2 = N*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
+              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+          end
+          =#
+      end
+
+      
+#   end
+
+          #=
+          if ((omega[i]/2/pi*1e-12) > 3) && ( (omega[i]/2/pi*1e-12) < 6.95 )
+              nTHz[i] = 3.4161584987949385
+          else
+              ν_THz = omega[i] ./ 2 ./ pi .* 1e-12
+              nTHz[i] = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
+          end
+      end
+          =#
       #=
       hbar = 6.582119569e−16
+      nTHz = Vector{Float64}(undef, length(omega))
+      @inbounds for i in eachindex(omega)
+
     # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
-      e0 = 2.28
-      e0delta = 3.2
-      a0 = 17.8
-      b0 = 1.5
-      Γ = 0.18
-      hw = hbar .* omega
-        
-      χ0  = (hw .+ 1im * Γ) ./ e0
-      χs0 = (hw .+ 1im * Γ) ./ e0delta
-      fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
-      fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
+          if (omega[i]*hbar) < 0.012407003088000001 # 3 THz wave energy in eV
+              ν_THz = omega[i] / 2 / pi * 1e-12
+              nTHz[i] = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
+          # elseif (omega[i]*hbar) < 2.3
+          else
+              e0 = 2.28
+              e0delta = 3.2
+              a0 = 17.8
+              b0 = 1.5
+              Γ = 0.18
+              hw = hbar .* omega[i]
+              
+              χ0  = (hw .+ 1im * Γ) ./ e0
+              χs0 = (hw .+ 1im * Γ) ./ e0delta
+              fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
+              fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
 
-      nTHz = real.( sqrt.( complex.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) ) )
-
+              nTHz[i] = real.( sqrt.( complex.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) ) )
+          # else
+          #     nTHz[i] = @. real( sqrt( complex( er(omega[i], T, 2))))
+          end
+      end
       # SCRIPT BELOW IS USING GENERAL EXPRESSION OF THE REF INDEX. HOWEVER, IT DOESN'T WORK PROPERLY FOR VALUES BELOW 2.3 EV
-      =#
       # hbar = 6.582119569e−16
       # @inbounds for i in eachindex(omega)
       #     if (hbar*omega[i]) > 2.3
@@ -187,14 +261,9 @@ function nTHzo(omega, T, cry, Nc=0)
       #         nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
       #     end
       # end
-      ν_THz = omega./2/pi*1e-12
-      if ν_THz > 5.2
-          nTHz = 7.740788804815358
-      else
-          nTHz = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
-      end
+      =#
   end
-  return nTHz
+    return nTHz
 end
 
 function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
@@ -327,7 +396,7 @@ function diffegy_conv(z, A_kompozit::LNeqInputs, khi, misc::miscInput)::LNeqInpu
 
   thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
-  #thzAbsorption[thzAbsorption.>0] .= 0
+  # thzAbsorption[thzAbsorption.>0] .= 0
 
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
@@ -474,6 +543,69 @@ function er(omega, T, cry, Nc=0)
 
   elseif cry == 2 # ZnTe
       hbar = 6.582119569e-16 # in eV sec
+      e0 = 2.28
+      e0delta = 3.2
+      g0 = 10e-3
+      a = 15
+      a0x = 0.007
+      Gamma = 20e-3
+      e1 = 3.78
+      e1delta = 4.34
+      g1 = 0.19
+      g1s = 0.19
+      b1 = 2.4
+      b2 = 0.75
+      b1x = 1.62
+      b2x = 0.75
+      Gamma2 = 017
+      e2 = 5.23
+      c = 1.4
+      gamma = 0.17
+      e1_inf = 0.5
+
+      eps1 = Vector{ComplexF64}(undef, length(omega))
+      eps36 = Vector{ComplexF64}(undef, length(omega))
+      eps4 = Vector{ComplexF64}(undef, length(omega))
+      eps7 = Vector{ComplexF64}(undef, length(omega))
+      hw = hbar .* omega
+      χ0  = (hw .+ im * Gamma) ./ e0
+      χs0 = (hw .+ im * Gamma) ./ e0delta
+
+      fχ0  = @. (2 - sqrt(1 + χ0) - sqrt(1 - χ0)) / χ0^2
+      fχs0 = @. (2 - sqrt(1 + χs0) - sqrt(1 - χs0)) / χs0^2
+
+      eps1 = @. a * e0^(-1.5) * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0)
+
+      # eps36 in-place
+      sum36 = 0.0 + 0.0im
+      for n = 1:50
+          term1 = @. a0x / n^3 * (
+              1 / (e0 - g0 / n^2 - hw - im * Gamma) +
+                  0.5 / (e0delta - g0 / n^2 - hw - im * Gamma)
+          )
+          term2 = @. (1 / (2*n -1)^3) * (
+              b1x / (e1 - g1 / (2*n - 1)^2 - hw - im * Gamma2) +
+                  b2x / (e1delta - g1s / (2*n - 1)^2 - hw - im * Gamma2)
+          )
+          sum36 += term1 + term2
+      end
+      eps36 = sum36
+      
+      χ1d  = @. (hw + im * Gamma) / e1
+      χ1sd = @. (hw + im * Gamma) / e1delta
+      eps4 = @. -b1 / χ1d^2 * log(1 - χ1d^2) - b2 / χ1sd^2 * log(1 - χ1sd^2)
+
+      χ2 = hw ./ e2
+      eps7 = @. c / (1 - χ2^2 - im * χ2 * gamma)
+
+      # Real part scaled by e1_inf
+      # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
+      # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
+
+      er_ = e1_inf + eps1 + eps36 + eps4 + eps7
+
+      #=
+      hbar = 6.582119569e-16 # in eV sec
       er_ = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
            # Taken from Gallot, Guilhem, et al. "Measurements of the THz absorption..." Applied Physics Letters 74.23 (1999): 3450-3452.
@@ -553,9 +685,11 @@ function er(omega, T, cry, Nc=0)
               er_[i] = e1_inf + eps1[i] + eps36[i] + eps4[i] + eps7[i]
           end
       end
-      return er_
+      =#
   end
+    return er_
 end
+#end
 
     
 
@@ -598,7 +732,7 @@ end
     =#
 
 function domainPeriod(nu_THz, lambda, T, cry)
-    Λ = 3e8 / (nu_THz .* abs( nTHzo.(2*pi.*nu_THz, T, cry) - ngp(lambda, T, cry)) )
+    Λ = 3e8 / (nu_THz .* abs.( nTHzo(2*pi.*nu_THz, T, cry) .- ngp(lambda, T, cry)) )
     return Λ
 end
 

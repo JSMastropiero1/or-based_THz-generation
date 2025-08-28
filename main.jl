@@ -53,9 +53,17 @@ function runcalc(inputs::userInputs = userInputs())
   np0 = neo(lambda0, T, cry)
   ngpSH = ngp(lambda0 / 2, T, cry)
   npSH = neo(lambda0 / 2, T, cry)
+    
+    if cry == 2
+        nTHz_aux = nTHzo(2 * pi * nu0, T, cry)
+        nTHz = nTHz_aux[1]
+    else
+        nTHz = nTHzo(2 * pi * nu0, T, cry)
+    end
+    
+    # nTHz = nTHzo(2 * pi * nu0, T, cry)
 
-  nTHz = nTHzo(2 * pi * nu0, T, cry)
-  
+    
   if inputs.TPFP == 1 
     gamma = acos.(ngp0 / nTHz)
   else
@@ -101,8 +109,8 @@ function runcalc(inputs::userInputs = userInputs())
   end
   
   n_omega = neo.(lambda, T, cry)
-  k_OMEGA = real(omega .* nTHzo.(omega, T, cry) / c)
-  k_OMEGA0 = real(omega .* nTHzo(2 * pi * nu0, T, cry) / c)
+  k_OMEGA = real.(omega .* nTHzo(omega, T, cry) ./ c)
+  k_OMEGA0 = real.(omega .* nTHzo(2 * pi * nu0, T, cry) ./ c)
     
   ddk_omega = -ngp0 .^ 2 / omega0 / c / np0 * tan(gamma)^2
   k_omega = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- omega0) .^ 2 / 2 .* ddk_omega))
@@ -231,8 +239,8 @@ function runcalc(inputs::userInputs = userInputs())
     FI = FA .^2
 
     # Diferential equations
-  # A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0)
-  A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
+  A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0) 
+  # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
     # A_komp::COdifferentialEqInputs = COdifferentialEqInputs(Aop = Aop, ATHZ = ATHz, ASH = ASH)
 
 
@@ -242,6 +250,7 @@ function runcalc(inputs::userInputs = userInputs())
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
   n2 = n2value(cry)
+    
     RTC = runTimeConstants(gamma=gamma, khi_eff=khi_eff, deff=deffTHz(cry), n2=n2,
     omega=omega,
     omega0=omega0, domega=domega, k_omega=k_omega,

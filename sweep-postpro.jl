@@ -15,6 +15,20 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
+
+files = readdir("./results/ZnTe_centralFreq/")
+plots = []
+
+for file in files
+    push!(plots, scatter(x = read(h5open("./results/ZnTe_centralFreq/$(file)")["nu"]),
+                         y=read(h5open("./results/ZnTe_centralFreq/$(file)")["40/ATHz"]), name=file))
+end
+
+plot(Plot([plots...], merge(lout_general, lout_spectr)))
+
+# TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
+#=
+
 frequencies = 0.3e12:1e10:3e12
 
 etalonThicknesses = 3e8 /2 ./ frequencies
@@ -94,3 +108,4 @@ layout = Layout(
 
 # Create the plot
 plot([trace1, trace2, trace3, trace4, trace5], layout)
+=#
