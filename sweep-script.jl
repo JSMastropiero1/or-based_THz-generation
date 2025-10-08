@@ -4,7 +4,7 @@ include("main.jl")
 
 # taus = 50e-15:150e-15:0.9e-12
 
-frequencies = [0.3e12, 0.53e12, 0.67e12, 0.876e12,  1.1e12, 1.6e12]
+frequencies = [0.3e12, 0.4e12, 0.5e12, 0.6e12,  0.7e12, 0.8e12]
 
 folderPath =  "./results/ZnTe_centralFreq/"
 

@@ -109,7 +109,7 @@ function runcalc(inputs::userInputs = userInputs())
   end
   
   n_omega = neo.(lambda, T, cry)
-  k_OMEGA = real.(omega .* nTHzo(omega, T, cry) ./ c)
+  k_OMEGA = real.(omega .* nTHzo.(omega, T, cry) ./ c)
   k_OMEGA0 = real.(omega .* nTHzo(2 * pi * nu0, T, cry) ./ c)
     
   ddk_omega = -ngp0 .^ 2 / omega0 / c / np0 * tan(gamma)^2
@@ -117,7 +117,7 @@ function runcalc(inputs::userInputs = userInputs())
   ddk_omegaSH = -ngpSH .^ 2 / omega0 / 2 / c / npSH * tan(gamma)^2
   k_omegaSH = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- 2 * omega0) .^ 2 / 2 .* ddk_omegaSH))
   k_omega0 = real.(1 ./ cos(gamma) .* (omega .* ngp0 / c))
-  if cry == 0
+  if cry == 0 || cry == 4
     k_omega[k_omega.<1e6] .= 1e6
   end
 
@@ -235,10 +235,10 @@ function runcalc(inputs::userInputs = userInputs())
   pF = sum(abs.(Aop) .^ 2) * np0
 
 
-  FA = 2 * nTHz ./ (1 + nTHz) # Fresnel Fielf transmission coeffient for air-crystal interface
+  FA = 2 * nTHz ./ (1 + nTHz) # Fresnel Field transmission coeffient for air-crystal interface
     FI = FA .^2
 
-    # Diferential equations
+    # Differential equations
   A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0) 
   # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
     # A_komp::COdifferentialEqInputs = COdifferentialEqInputs(Aop = Aop, ATHZ = ATHz, ASH = ASH)

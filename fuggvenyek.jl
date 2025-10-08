@@ -30,7 +30,7 @@ function neo(lambda, T, cry)
 
     n = real.(sqrt.(Complex.(a0 .+ 1 .+ a[1] * l .^ 2 ./ (l .^ 2 .- b[1]^2) + a[2] * l .^ 2 ./ (l .^ 2 .- b[2]^2) + a[3] * l .^ 2 ./ (l .^ 2 .- b[3]^2))))
 
-  elseif cry == 3
+  elseif cry == 3 # GaP
     l = lambda * 1e6
     a1 = 1.39
     a2 = 0.172
@@ -41,40 +41,12 @@ function neo(lambda, T, cry)
     d1 = 2.056
     d2 = 27.52
 
-    n = @. sqrt(complex(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2)))
+    n = @. real(sqrt(complex(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))))
 
-  elseif cry == 0
+  elseif cry == 0 
     l = lambda .* 1e6
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
-    #=
-    hbar = 6.582119569e−16
-    ν = 3e8 ./ lambda
-    # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
-    e0 = 2.28
-    e0delta = 3.2
-    a0 = 17.8
-    b0 = 1.5
-    Γ = 0.18
-      
-    hw = hbar .* 2*pi*ν
-        
-    χ0  = (hw .+ 1im * Γ) ./ e0
-    χs0 = (hw .+ 1im * Γ) ./ e0delta
-    fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
-    fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
-
-    n = real.( ( a0 * (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ).^0.5)
-     #    else
-     #        l = lambda[j] * 1e6
-     #        n[j] = real.(sqrt.(4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142)))
-     #    end
-     # end
-    # omega = 2*pi*3e8 ./ lambda
-    # n = real.(sqrt.(er.(omega, T, cry)))
-    =#
-    # lambda1 = lambda *1e6
-    #   n = @. real( sqrt( complex( 4.27 + 3.01*lambda1^2/ (lambda1^2 -0.142) ) ) )
       lambda1 = lambda .* 1e6
       n = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/(lambda1^2 - 56.5^2 + 1im) ) ) )
       # I slightly modified the formula to avoid divergence
@@ -85,20 +57,20 @@ end
 function ngp(lambda, T, cry)::Float64
     # lambda1 = lambda * 1e6      #
   # ng::Float64 = 1.
-  if cry == 4
+  if cry == 4 # GaAs
     @variables l
-    lambda1 = lambda * 1e6
+    lambda1 = lambda .* 1e6
 
     a0 = 4.372514
     a = [5.466742 0.0242996 1.957522]
     b = [0.4431307 0.8746453 36.9166]
 
-    n0 = real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) + a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
+    n0 = @. real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) + a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
 
-    a = n0 - l * Symbolics.derivative(n0, l)
+    a = @. n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1;
-    ng = Symbolics.value(substitute(a, l => lambda1))
-  elseif cry == 3
+    ng = @. Symbolics.value(substitute(a, l => lambda1))
+  elseif cry == 3 #GaP
     @variables l
     lambda1 = lambda * 1e6
     a1 = 1.39
@@ -126,17 +98,6 @@ function ngp(lambda, T, cry)::Float64
     ng = Symbolics.value(substitute(a, l => lambda1))
       # ZnTe
   elseif cry == 2
-    #
-    #=
-    hbar = 6.582119569e−16
-    omega = 2*pi*3e8/lambda
-    if (hbar * omega) < 2.3 # Paper provides refractive index value below threshold
-        n = refIndex_ZnTe(omega)
-        dndω = dfridr(refIndex_ZnTe, omega, 1.99/hbar)
-
-        ng = n + omega*dndω
-     else
-    =#
       @variables l
       lambda1 = lambda .* 1e6
       # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
@@ -152,9 +113,9 @@ end
 
 
 function nTHzo(omega, T, cry, Nc=0)
-  if cry == 4
+  if cry == 4 # GaAs
     nTHz = real.(sqrt.(er(omega, T, cry)))
-  elseif cry == 3
+  elseif cry == 3 # GaP
     nTHz = real.(sqrt.(complex.(er(omega, T, cry, Nc))))
   elseif cry == 0 #Buzády 2020 => 300 K
     nu = omega ./ 2 ./ pi
@@ -189,79 +150,7 @@ function nTHzo(omega, T, cry, Nc=0)
               ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
               nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
           end
-          #=
-          if (omega[i]) < (2*pi*3.5e12)
-              Ω_TO = 2*pi*5.32e12
-              ϵ_el = 7.44
-              ϵ_st = 2.58
-              γ = 2*pi*0.025e12
-              er_ = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
-              nTHz[i] = real( sqrt( complex( er_  ) ) )
-          else
-              ϵ_inf = 6.7
-              δ = 0.017
-              N = 2.4
-              λ_I = 56.5e-6
-              ω_I = 2*pi*3e8 / λ_I
-              Ω = omega[i] / ω_I
-              ϵ1 = ϵ_inf + N*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
-              ϵ2 = N*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
-              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
-          end
-          =#
       end
-
-      
-#   end
-
-          #=
-          if ((omega[i]/2/pi*1e-12) > 3) && ( (omega[i]/2/pi*1e-12) < 6.95 )
-              nTHz[i] = 3.4161584987949385
-          else
-              ν_THz = omega[i] ./ 2 ./ pi .* 1e-12
-              nTHz[i] = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
-          end
-      end
-          =#
-      #=
-      hbar = 6.582119569e−16
-      nTHz = Vector{Float64}(undef, length(omega))
-      @inbounds for i in eachindex(omega)
-
-    # if (hbar * 2*pi*ν[j]) < 2.3 # Paper provides refractive index value below threshold
-          if (omega[i]*hbar) < 0.012407003088000001 # 3 THz wave energy in eV
-              ν_THz = omega[i] / 2 / pi * 1e-12
-              nTHz[i] = @. real.( sqrt.( complex.( (289.27 - 6*ν_THz^2) / (29.16 - ν_THz^2) ) ) )
-          # elseif (omega[i]*hbar) < 2.3
-          else
-              e0 = 2.28
-              e0delta = 3.2
-              a0 = 17.8
-              b0 = 1.5
-              Γ = 0.18
-              hw = hbar .* omega[i]
-              
-              χ0  = (hw .+ 1im * Γ) ./ e0
-              χs0 = (hw .+ 1im * Γ) ./ e0delta
-              fχ0  = (2 .- sqrt.(1 .+ χ0) .- sqrt.(1 .- χ0)) ./ χ0.^2
-              fχs0 = (2 .- sqrt.(1 .+ χs0) .- sqrt.(1 .- χs0)) ./ χs0.^2
-
-              nTHz[i] = real.( sqrt.( complex.( a0 .* (fχ0 .+ 0.5 * (e0 / e0delta)^(1.5) .* fχs0) .+ b0 ) ) )
-          # else
-          #     nTHz[i] = @. real( sqrt( complex( er(omega[i], T, 2))))
-          end
-      end
-      # SCRIPT BELOW IS USING GENERAL EXPRESSION OF THE REF INDEX. HOWEVER, IT DOESN'T WORK PROPERLY FOR VALUES BELOW 2.3 EV
-      # hbar = 6.582119569e−16
-      # @inbounds for i in eachindex(omega)
-      #     if (hbar*omega[i]) > 2.3
-      #         nTHz = real.( sqrt.(er(omega[i], T, cry)[i] ) )
-      #     else
-      #         fTHz = omega[i] ./ 2 / pi * 1e-12 # Frequency in THz units
-      #         nTHz = real.( sqrt.( Complex.( (289.27 .- 6 .* fTHz.^2) ./ (26.16 .- fTHz.^2) ) ) )
-      #     end
-      # end
-      =#
   end
     return nTHz
 end
@@ -299,7 +188,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
       abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
     # println("mpaPump = $(sum(abs.(mpaPump)))")
 
-  thzAbsorption = aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry)
+  thzAbsorption = abs.(aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry))
         # println("thzAbsorption = $(sum(abs.(thzAbsorption)))")
 
   # thzAbsorption = 2 * misc.RTC.omega / misc.NC.c0 .* imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)))) #
@@ -312,7 +201,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   temp11[1] = 0
   #  return temp11
   #end
-        # println("tamp11 = $(sum(abs.(temp11)))")
+        # println("temp11 = $(sum(abs.(temp11)))")
 
   #t2 = begin
   temp21 = conv(reverse(conj(ATHz) .* exp.(1im .* kdz)), Aop .* exp.(-1im .* misc.RTC.k_omega .* z))
@@ -321,7 +210,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   temp22 = temp22[1:NN] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp20 = -mpaPump - n2pm - 1im * khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* (temp21 + temp22) .* misc.RTC.domega #=-n2pm -mpaPump=#
   temp20[1] = 0
-        # println("temp02 = $(sum(abs.(temp20)))")
+        # println("temp20 = $(sum(abs.(temp20)))\n\n")
   #= temp23 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), ASH .* exp.(-1im .* misc.RTC.k_omegaSH .* z)) .* misc.RTC.domega
   temp23 = -1 ./ cos(misc.RTC.gamma) .* 1im .* misc.RTC.deff .* misc.RTC.omega .^ 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* temp23[NN:end] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp24 = temp20 + temp23
@@ -598,146 +487,19 @@ function er(omega, T, cry, Nc=0)
       χ2 = hw ./ e2
       eps7 = @. c / (1 - χ2^2 - im * χ2 * gamma)
 
-      # Real part scaled by e1_inf
-      # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-      # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-
       er_ = e1_inf + eps1 + eps36 + eps4 + eps7
-
-      #=
-      hbar = 6.582119569e-16 # in eV sec
-      er_ = Vector{Float64}(undef, length(omega))
-      @inbounds for i in eachindex(omega)
-           # Taken from Gallot, Guilhem, et al. "Measurements of the THz absorption..." Applied Physics Letters 74.23 (1999): 3450-3452.
-          if (hbar*omega[i]) < 0.019851285
-              Ω_TO = 2*pi*5.32e12
-              ϵ_el = 7.44
-              ϵ_st = 2.58
-              γ = 2*pi*0.025e12
-              er_[i] = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega[i]^2 + 2im * γ * omega[i])
-          elseif (hbar*omega[i]) < 2.3 # I am only extending the above equation to higher frequencies, CHECK when possible
-              Ω_TO = 2*pi*5.32e12
-              ϵ_el = 7.44
-              ϵ_st = 2.58
-              γ = 2*pi*0.025e12
-              er_[i] = ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - (4.81e12)^2 + 2im * γ * 4.81e12)
-          else
-    # Constants provided by Sato, Kohzo, and Sadao Adachi. "Optical properties of ZnTe." Journal of applied physics 73.2 (1993): 926-931.
-              e0 = 2.28
-              e0delta = 3.2
-              g0 = 10e-3
-              a = 15
-              a0x = 0.007
-              Gamma = 20e-3
-              e1 = 3.78
-              e1delta = 4.34
-              g1 = 0.19
-              g1s = 0.19
-              b1 = 2.4
-              b2 = 0.75
-              b1x = 1.62
-              b2x = 0.75
-              Gamma2 = 017
-              e2 = 5.23
-              c = 1.4
-              gamma = 0.17
-              e1_inf = 0.5
-
-              eps1 = Vector{ComplexF64}(undef, length(omega))
-              eps36 = Vector{ComplexF64}(undef, length(omega))
-              eps4 = Vector{ComplexF64}(undef, length(omega))
-              eps7 = Vector{ComplexF64}(undef, length(omega))
-              hw = hbar * omega[i]
-              χ0  = (hw + im * Gamma) / e0
-              χs0 = (hw + im * Gamma) / e0delta
-
-              fχ0  = (2 - sqrt(1 + χ0) - sqrt(1 - χ0)) / χ0^2
-              fχs0 = (2 - sqrt(1 + χs0) - sqrt(1 - χs0)) / χs0^2
-
-              eps1[i] = a * e0^(-1.5) * (fχ0 + 0.5 * (e0 / e0delta)^(1.5) * fχs0)
-
-              # eps36 in-place
-              sum36 = 0.0 + 0.0im
-              for n = 1:50
-                  term1 = a0x / n^3 * (
-                      1 / (e0 - g0 / n^2 - hw - im * Gamma) +
-                          0.5 / (e0delta - g0 / n^2 - hw - im * Gamma)
-                  )
-                  term2 = (1 / (2*n -1)^3) * (
-                      b1x / (e1 - g1 / (2*n - 1)^2 - hw - im * Gamma2) +
-                          b2x / (e1delta - g1s / (2*n - 1)^2 - hw - im * Gamma2)
-                  )
-                  sum36 += term1 + term2
-              end
-              eps36[i] = sum36
-              
-              χ1d  = (hw + im * Gamma) / e1
-              χ1sd = (hw + im * Gamma) / e1delta
-              eps4[i] = -b1 / χ1d^2 * log(1 - χ1d^2) - b2 / χ1sd^2 * log(1 - χ1sd^2)
-
-              χ2 = hw / e2
-              eps7[i] = c / (1 - χ2^2 - im * χ2 * gamma)
-
-              # Real part scaled by e1_inf
-              # eps_real = e1_inf + real(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-              # eps_imag = imag(eps1[i] + eps36[i] + eps4[i] + eps7[i])
-
-              er_[i] = e1_inf + eps1[i] + eps36[i] + eps4[i] + eps7[i]
-          end
-      end
-      =#
   end
     return er_
 end
-#end
 
     
-
-#=
-    # The total dielectric constant is given by the addition of five different contribution according to Sato & Sadao, 1993.
-    # formula (1)
-    
-    chi_0 = (hbar .* omega .+ 1im * Gamma) ./ e0
-    chi_s0 = (hbar .* omega .+ 1im * Gamma) ./ e0delta
-
-    f_chi0 = (2 .- sqrt.(1 .+ chi_0) .- sqrt.(1 .- chi_0)) ./ (chi_0).^2
-    f_chis0  = (2 .- sqrt.(1 .+ chi_s0) .- sqrt.(1 .- chi_s0)) ./ (chi_s0).^2
-
-    eps1 = a*e0^(-1.5) .* (f_chi0 .+ 0.5 * (e0/e0delta)^(1.5) .* f_chis0)
-
-    # formula (3) & (6)
-    eps36 = zeros(ComplexF64, length(omega))
-    for n = 1:2
-        eps36 += ( a0x/n^3 .* ( 1. / (e0 .- (g0/n^2) .- hbar.*omega .- 1im*Gamma ) .+ 0.5*( 1 ./ (e0delta .- (g0/n^2) .- hbar.*omega .- 1im*Gamma) ) )
-                  + ( 1/(2*-1)^3 .* ( b1x./ (e1 .- (g1/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma2 )
-                                  .+ ( b2x ./ (e1delta .- (g1s/(2*n-1)^2) .- hbar.*omega .- 1im*Gamma) ) ) ) )
-    end
-
-    # formula (4)
-    chi_1d = (hbar .* omega .+ 1im * Gamma) ./ e1
-    chi_1sd = (hbar .* omega .+ 1im * Gamma) ./ e1delta
-
-    eps4 = -b1 .* chi_1d.^(-2) .* log(1 .- chi_1d.^(2)) .- b2 .* chi_1sd.^(-2) .* log(1 .- chi_1sd.^(2) )
-
-    # formula (7)
-    chi_2 = hbar .* omega ./ e2
-
-    eps7 = c ./ (1 - chi_2.^2 - 1im .* chi_2 .* gamma)
-
-    # Total Dielectric constant 
-    eps_real  = e1_inf .* real.(eps1 .+ eps36 .+ eps4 .+ eps7)
-    eps_imag = imag.(eps1 .+ eps36 .+ eps4 .+ eps7)
-    
-    er_ = eps_real .+ 1im .* eps_imag
-    =#
-
 function domainPeriod(nu_THz, lambda, T, cry)
     Λ = 3e8 / (nu_THz .* abs.( nTHzo(2*pi.*nu_THz, T, cry) .- ngp(lambda, T, cry)) )
     return Λ
 end
 
 function betaN(cry::Int, order::Int)
-  if cry == 3
+  if cry == 3 #GaP
     if order == 2
       return 4e-11
     elseif order == 3
