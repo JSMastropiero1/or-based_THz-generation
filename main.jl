@@ -117,7 +117,7 @@ function runcalc(inputs::userInputs = userInputs())
   ddk_omegaSH = -ngpSH .^ 2 / omega0 / 2 / c / npSH * tan(gamma)^2
   k_omegaSH = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- 2 * omega0) .^ 2 / 2 .* ddk_omegaSH))
   k_omega0 = real.(1 ./ cos(gamma) .* (omega .* ngp0 / c))
-  if cry == 0 || cry == 4
+  if cry == 0 || cry == 4 || cry == 3
     k_omega[k_omega.<1e6] .= 1e6
   end
 

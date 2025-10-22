@@ -18,7 +18,7 @@ end =#
 
 @kwdef struct userInputs
   lambda0::Float64 = 1.7e-6
-  tau::Float64 = 550e-15
+  tau::Float64 = 500e-15
   chirped::Float64 = 0 # 550e-15
   multipulse_technique::Int = 0 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape)
   GT_second:: Int = 0 # 0 - one GT, 1 - two GT
@@ -27,19 +27,19 @@ end =#
   multipulse_number::Int = 5 # taken into account only in the case of mptechnique = 2
   multipulse_frequence::Float64 = 0.5e12
   periodic_poled::Int = 1 # 0 - no; 1 - yes 
-  period_length ::Float64 =  0.00036381143017900523 # if period_length = 0, the program calculates the period length from nu0
+  period_length ::Float64 = 0.000408252960422876 # if period_length = 0, the program calculates the period length from nu0
   TPFP:: Int = 0 #1 - yes 0 - no
-  I0::Float64 = 1e13 # 100e13*100/18.285
+  I0::Float64 = 1e10 # 100e13*100/18.285
   Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity 
   IntGTcorrection::Int = 1 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
   dz::Float64 = 5e-6 # 5e-6
-  nu0::Float64 = 3.8e12 #80 um -> 0.7 THz ->700nm
-  z_end::Float64 =  0.00036381143017900523*10 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "./results/2test"
+  nu0::Float64 = 3.1e12 #80 um -> 0.7 THz ->700nm
+  z_end::Float64 =  0.000408252960422876*5 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "./results/boh"
   DifferentialEquationSum::Int = 0
-  cry::Int = 4 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
+  cry::Int = 3 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
   T::Float64 = 300
   N::Int=8e4
-  MPAorder::Int = 2
+  MPAorder::Int = 5
 end
 
