@@ -32,7 +32,7 @@ function neo(lambda, T, cry)
     n = real.(sqrt.(Complex.(a0 .+ 1 .+ a[1] * l .^ 2 ./ (l .^ 2 .- b[1]^2) + a[2] * l .^ 2 ./ (l .^ 2 .- b[2]^2) + a[3] * l .^ 2 ./ (l .^ 2 .- b[3]^2))))
 
   elseif cry == 3 # GaP
-    l = lambda * 1e6
+    l = lambda * 1e6 # from Handbook of Optical Materials, Marvin J. Weber LBNL, section 1.3, page 94/499
     a1 = 1.39
     a2 = 0.172
     b1 = 4.131
@@ -83,12 +83,16 @@ function ngp(lambda, T, cry)::Float64
     d1 = 2.056
     d2 = 27.52
 
-    n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
+      # n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
 
+      neo_singleVariable = x -> neo(x, T, cry)
 
+      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
+#=
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
-    ng = Symbolics.value(substitute(a, l => lambda1))
+      ng = Symbolics.value(substitute(a, l => lambda1))
+=#
       # LN
   elseif cry == 0
     @variables l

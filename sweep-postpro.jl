@@ -14,7 +14,7 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
-dir = "./results/GaP_pulseDuration/"
+dir = "./results/GaP_pulseDuration_3THz/"
 files = readdir(dir)
 plotsEffic = []
 plotsField = []
@@ -26,38 +26,53 @@ plotsPumpExit = []
 colors = distinguishable_colors(length(files), [RGB(1,1,1), RGB(0,0,0)], dropseed= true)
 pcolors = map(color -> (red(color), green(color), blue(color)), colors)
 
-for nn in 1:10
+zvals = read(h5open(dir*"$(files[1])")["zsave"])
+idxEnt = findnearest(zvals, 0)
+cry_length = read(h5open(dir*"$(files[1])")["inp/z_end"])
+idxExit = findnearest(zvals, cry_length*1e3)
+
+for nn in 1:length(files)
     push!(plotsEffic, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
                               y = read(h5open(dir*"$(files[nn])")["effic"]) .* 100,
-                              name= string(parse(Float64, files[nn])*1e15)*" fs",
-                              color = pcolors[nn])
+                              name= files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
           )
-    
+
     push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
-                              y=read(h5open(dir*"$(files[nn])")["11/ETHz"]) .* 1e-5,
-                              name=string(parse(Float64, files[nn])*1e15)*" fs",
-                              color = pcolors[nn])
+                              y=read(h5open(dir*"$(files[nn])")["$(idxExit)/ETHz"]) .* 1e-5,
+                              name=files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
           )
 
     push!(plotsSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
-                              y= read(h5open(dir*"$(files[nn])")["11/ATHz"]),
-                              name=string(parse(Float64, files[nn])*1e15)*" fs",
-                              color = pcolors[nn])
+                              y= read(h5open(dir*"$(files[nn])")["$(idxExit)/ATHz"]),
+                              name=files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
           )
-    zvals = read(h5open(dir*"$(files[nn])")["zsave"])
-    idxEnt = findnearest(zvals, 0)
+
     push!(plotsPumpEnt, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
                                 y= read(h5open(dir*"$(files[nn])")["$(idxEnt)/Eop"]) .* 1e-13,
-                                name=string(parse(Float64, files[nn])*1e15)*" fs",
-                                color = pcolors[nn])
+                                name=files[nn],
+                                line =
+                                    attr(color = RGB(pcolors[nn]...) )
+                                )
+
           )
-    # idxExit = findnearest(read(file["zsave"]), zval)
+    
     push!(plotsPumpExit, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
-                                 y= read(h5open(dir*"$(files[nn])")["11/Eop"]) .* 1e-13,
-                                 name=string(parse(Float64, files[nn])*1e15)*" fs",
-                                 color = pcolors[nn])
+                                 y= read(h5open(dir*"$(files[nn])")["$(idxExit)/Eop"]) .* 1e-13,
+                                 name=files[nn],
+                                 line =
+                                     attr(color = RGB(pcolors[nn]...) )
+                                 )
           )
-end
+end                             
 
 
 # PLOTS 
@@ -75,13 +90,13 @@ display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp))))
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
 #=
 
-frequencies = 1.5e12:1e10:5e12
+frequencies = 1.5e12:0.5e10:7.5e12
 
 etalonThicknesses = 3e8 /2 ./ frequencies
 
 λ_pump = 1.7e-6
 
-Lambdas = domainPeriod.(frequencies, λ_pump, 300, 4)
+Lambdas = domainPeriod.(frequencies, λ_pump, 300, 3)
 
 # Define traces
 trace1 = scatter(
@@ -130,7 +145,7 @@ trace5 = scatter(
 
 # Define layout
 layout = Layout(
-    title = "Etalon Thickness and Domain Period vs Frequency - GaAs",
+    # title = "Etalon Thickness and Domain Period vs Frequency - GaAs",
     xaxis = attr(
         title = "Frequency (THz)"
     ),
@@ -138,8 +153,9 @@ layout = Layout(
         title = "Domain Period (mm)",
         titlefont = attr(color = "blue"),
         tickfont = attr(color = "blue")
-    ),
-    yaxis2 = attr(
+    )) #,
+#=
+yaxis2 = attr(
         title = "Etalon Thickness (μm)",
         overlaying = "y",
         side = "right",
@@ -151,7 +167,8 @@ layout = Layout(
         y = 0.99
     )
 )
-
+=#
 # Create the plot
-plot([trace1, trace2, trace3, trace4, trace5], layout)
+plot([trace1], layout)
+# plot([trace1, trace2, trace3, trace4, trace5], layout)
 =#

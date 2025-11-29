@@ -28,15 +28,16 @@ wavelengths_op = 0.5e-6:0.005e-6:15e-6
 
 cry_dict = Dict(0=>"LN", 2=>"ZnTe", 3=>"GaP", 4=>"GaAs", 7=>"ZnSe")
 
-crystals = [3,4]
+crystals = [3]
 
 plotsTHz = []
 
 for cry in crystals
     nTHz = nTHzo.(2*pi.*frequencies, T, cry)
     nGr = fill(ngp(λ_pump, T, cry), length(frequencies))
-    push!(plotsTHz, scatter(x = frequencies .* 1e-12, y = nTHz, name = "$(cry_dict[cry]) THz Ref. Index"))
-    push!(plotsTHz, scatter(x = frequencies .* 1e-12, y = nGr, name = "$(cry_dict[cry]) Group Index at $(λ_pump*1e6) μm"))
+    push!(plotsTHz, scatter(x = frequencies .* 1e-12, y = nTHz, name = "$(cry_dict[cry]) THz Ref. Index", yaxis = "y1"))
+    push!(plotsTHz, scatter(x = frequencies .* 1e-12, y = nGr, name = "$(cry_dict[cry]) Group Index at $(λ_pump*1e6) μm", yaxis = "y1"))
+    # push!(plotsTHz, scatter(x = frequencies .* 1e-12, y = aTHz*1e2, name = "$(cry_dict[cry]) Absoption", yaxis = "y2"))
 end
 
 plotsOp = []
@@ -49,10 +50,25 @@ for cry in crystals
 end
 
 
-display(plot([plotsTHz...], Layout(xaxis_title= "Frequency (THz)", yaxis_title= "Refractive Index")))
+absorptionTHz = aTHzo.(2*pi.*frequencies, T, 3)
+
+
+
+display(plot(scatter(x = frequencies .* 1e-12, y = absorptionTHz*1e2, name = "GaP Absoption"),
+             Layout(xaxis_title = "Frequency (THz)",
+                    yaxis_title = "Absorption Coefficient (cm-1)")
+             )
+        )
+
+display(plot([plotsTHz...], Layout(xaxis_title= "Frequency (THz)",
+                                   yaxis= attr(title = "Refractive Index"),
+                                   yaxis2 = attr(title = "Absorption Coefficient (cm-1)",
+                                                 overlying = "y",
+                                                 side = "right")
+                                   )
+             )
+        )
 
 display(plot([plotsOp...], Layout(xaxis_title= "Wavelength (μm)", yaxis_title="Refractive Index")))
 
 # plot([Plot([plotsTHz...]) ; Plot([plotsOp...])])
-
-
