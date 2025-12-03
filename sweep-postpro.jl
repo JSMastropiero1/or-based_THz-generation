@@ -13,6 +13,7 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 =#
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
+#=
 
 dir = "./results/GaP_pulseDuration_3THz/"
 files = readdir(dir)
@@ -85,10 +86,10 @@ display(plot(Plot([plotsSpect...], merge(lout_general, lout_spectr))))
 display(plot(Plot([plotsPumpEnt...], merge(lout_general, lout_pmp))))
 
 display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp))))
-
+=#
 
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
-#=
+
 
 frequencies = 1.5e12:0.5e10:7.5e12
 
@@ -96,8 +97,21 @@ etalonThicknesses = 3e8 /2 ./ frequencies
 
 λ_pump = 1.7e-6
 
-Lambdas = domainPeriod.(frequencies, λ_pump, 300, 3)
+cry_dict = Dict(0=>"LN", 2=>"ZnTe", 3=>"GaP", 4=>"GaAs", 7=>"ZnSe")
 
+crystals = [2, 3, 4]
+
+plots_domainPeriod = []
+
+for cry in crystals
+    Lambdas = domainPeriod.(frequencies, λ_pump, 300, cry)
+    push!(plots_domainPeriod, scatter(frequencies .* 1e-12, y = Lambdas*1e3, name= "$(cry_dict[cry])", yaxis="y1"))
+end
+
+display(plot([plots_domainPeriod...],
+             Layout(xaxis_title= "Frequency (THz)",
+                    yaxis_title = "Domain Period (mm)")))
+#=
 # Define traces
 trace1 = scatter(
     x = frequencies * 1e-12,
@@ -142,6 +156,7 @@ trace5 = scatter(
     line = attr(color = "black"),
     yaxis= "y2"
 )
+
 
 # Define layout
 layout = Layout(

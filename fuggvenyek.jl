@@ -65,12 +65,18 @@ function ngp(lambda, T, cry)::Float64
     a0 = 4.372514
     a = [5.466742 0.0242996 1.957522]
     b = [0.4431307 0.8746453 36.9166]
-
+#=
     n0 = @. real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) + a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
 
     a = @. n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1;
-    ng = @. Symbolics.value(substitute(a, l => lambda1))
+      ng = @. Symbolics.value(substitute(a, l => lambda1))
+=#
+
+      neo_singleVariable = x -> neo(x, T, cry)
+
+      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
+
   elseif cry == 3 #GaP
     @variables l
     lambda1 = lambda * 1e6
@@ -106,9 +112,14 @@ function ngp(lambda, T, cry)::Float64
       @variables l
       lambda1 = lambda .* 1e6
       # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
+      #=
       n0 = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/((lambda1/56.5)^2 - 1) )))
       a = n0 - l * Symbolics.derivative(n0,l)
       ng = Symbolics.value(substitute(a, l => lambda1))
+      =#
+      neo_singleVariable = x -> neo(x, T, cry)
+
+      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
      # end
   else
       println("Crystal value was not found!\n")
