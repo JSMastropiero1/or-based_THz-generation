@@ -8,6 +8,7 @@ include("main.jl")
 dir  =  "./results/GaP_pulseDuration_3THz/"
 
 taus = (100:100:600) .* 1e-15
+taus_short = (50:10:150) .* 1e-15
 pulse_numbers = 1:1:6
 
 names = []

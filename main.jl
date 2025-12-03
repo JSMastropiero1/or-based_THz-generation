@@ -53,15 +53,16 @@ function runcalc(inputs::userInputs = userInputs())
   np0 = neo(lambda0, T, cry)
   ngpSH = ngp(lambda0 / 2, T, cry)
   npSH = neo(lambda0 / 2, T, cry)
-    
+
+    #=
     if cry == 2
         nTHz_aux = nTHzo(2 * pi * nu0, T, cry)
         nTHz = nTHz_aux[1]
     else
         nTHz = nTHzo(2 * pi * nu0, T, cry)
     end
-    
-    # nTHz = nTHzo(2 * pi * nu0, T, cry)
+    =#
+    nTHz = nTHzo(2 * pi * nu0, T, cry)
 
     
   if inputs.TPFP == 1 

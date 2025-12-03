@@ -55,9 +55,8 @@ function neo(lambda, T, cry)
     return n
 end
 
-function ngp(lambda, T, cry)::Float64
-    # lambda1 = lambda * 1e6      #
-  # ng::Float64 = 1.
+function ngp_symbolic(lambda, T, cry)
+      # ng::Float64 = 1.
   if cry == 4 # GaAs
     @variables l
     lambda1 = lambda .* 1e6
@@ -65,18 +64,19 @@ function ngp(lambda, T, cry)::Float64
     a0 = 4.372514
     a = [5.466742 0.0242996 1.957522]
     b = [0.4431307 0.8746453 36.9166]
-#=
+
     n0 = @. real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) + a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
 
-    a = @. n0 - l * Symbolics.derivative(n0, l)
+    a =  n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1;
-      ng = @. Symbolics.value(substitute(a, l => lambda1))
-=#
-
+      # ng_sym = @. Symbolics.value(substitute(a, l => lambda1))
+      ngp_fun = Symbolics.build_function(a, l; expression=Val(false))
+      ngp_ = ngp_fun(lambda1)
+#=
       neo_singleVariable = x -> neo(x, T, cry)
 
-      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
-
+      ng = neo_singleVariable.(lambda) - lambda .* dfridr.(neo_singleVariable, lambda, 30e-6)
+=#
   elseif cry == 3 #GaP
     @variables l
     lambda1 = lambda * 1e6
@@ -89,16 +89,17 @@ function ngp(lambda, T, cry)::Float64
     d1 = 2.056
     d2 = 27.52
 
-      # n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
+      n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
 
-      neo_singleVariable = x -> neo(x, T, cry)
+      # neo_singleVariable = x -> neo(x, T, cry) 
 
-      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
-#=
+      # ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 30e-6)
+
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
-      ng = Symbolics.value(substitute(a, l => lambda1))
-=#
+      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
+      ngp_ =  ngp_fun(lambda1)
+
       # LN
   elseif cry == 0
     @variables l
@@ -106,24 +107,27 @@ function ngp(lambda, T, cry)::Float64
     n0 = sqrt.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)
     a = n0 - l * Symbolics.derivative(n0, l)
     #l = lambda1
-    ng = Symbolics.value(substitute(a, l => lambda1))
+      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
+      ngp_ =  ngp_fun(lambda1)
       # ZnTe
   elseif cry == 2
       @variables l
       lambda1 = lambda .* 1e6
       # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
-      #=
-      n0 = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/((lambda1/56.5)^2 - 1) )))
+      
+      n0 = sqrt( 9.92 + (0.42530)/(l^2 - 0.37766^2) + (2.63580)/(l^2 - 56.5^2) )
       a = n0 - l * Symbolics.derivative(n0,l)
-      ng = Symbolics.value(substitute(a, l => lambda1))
-      =#
-      neo_singleVariable = x -> neo(x, T, cry)
-
-      ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 70e-6)
-     # end
-  else
-      println("Crystal value was not found!\n")
+      
+      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
+      ngp_ =  ngp_fun(lambda1)
   end
+    return ngp_
+end
+
+    
+
+function ngp(lambda, T, cry)::Float64
+    ng = ngp_symbolic(lambda, T, cry)
   return ng
 end
 
@@ -141,7 +145,7 @@ function nTHzo(omega, T, cry, Nc=0)
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   else cry == 2
       hbar = 6.582119569e−16
-      nTHz = Vector{Float64}(undef, length(omega))
+      nTHz_tmp = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
           if (omega[i])< (2*pi*2.2e12)
               ϵ_inf = 6.2
@@ -153,7 +157,7 @@ function nTHzo(omega, T, cry, Nc=0)
               Ω = omega[i] / ω_I
               ϵ1 = ϵ_inf + (ϵ0 - ϵ_inf)*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
               ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
-              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+              nTHz_tmp[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
           else
               ϵ_inf = 6.2
               ϵ0 = 8.3
@@ -164,9 +168,10 @@ function nTHzo(omega, T, cry, Nc=0)
               Ω = omega[i] / ω_I
               ϵ1 = ϵ_inf + (ϵ0 - ϵ_inf)*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
               ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
-              nTHz[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+              nTHz_tmp[i] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
           end
       end
+      nTHz = nTHz_tmp[1]
   end
     return nTHz
 end

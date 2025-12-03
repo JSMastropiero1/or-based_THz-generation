@@ -91,7 +91,7 @@ display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp))))
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
 
 
-frequencies = 1.5e12:0.5e10:7.5e12
+frequencies = (0.1e12:1e10:7.5e12)
 
 etalonThicknesses = 3e8 /2 ./ frequencies
 
@@ -103,9 +103,10 @@ crystals = [2, 3, 4]
 
 plots_domainPeriod = []
 
+
 for cry in crystals
-    Lambdas = domainPeriod.(frequencies, λ_pump, 300, cry)
-    push!(plots_domainPeriod, scatter(frequencies .* 1e-12, y = Lambdas*1e3, name= "$(cry_dict[cry])", yaxis="y1"))
+    domainPeriods = domainPeriod.(frequencies, λ_pump, 300, cry) .* 1e3
+    push!(plots_domainPeriod, scatter(x = frequencies .* 1e-12, y = domainPeriods, name= "$(cry_dict[cry])", yaxis= "y1"))
 end
 
 display(plot([plots_domainPeriod...],

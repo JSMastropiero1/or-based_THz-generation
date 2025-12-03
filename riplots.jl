@@ -28,7 +28,7 @@ wavelengths_op = 0.5e-6:0.005e-6:15e-6
 
 cry_dict = Dict(0=>"LN", 2=>"ZnTe", 3=>"GaP", 4=>"GaAs", 7=>"ZnSe")
 
-crystals = [3]
+crystals = [2, 3, 4]
 
 plotsTHz = []
 
@@ -49,7 +49,7 @@ for cry in crystals
     push!(plotsOp, scatter(x = wavelengths_op * 1e6, y = nGr, name= "$(cry_dict[cry]) Group Index"))
 end
 
-
+#=
 absorptionTHz = aTHzo.(2*pi.*frequencies, T, 3)
 
 
@@ -59,7 +59,7 @@ display(plot(scatter(x = frequencies .* 1e-12, y = absorptionTHz*1e2, name = "Ga
                     yaxis_title = "Absorption Coefficient (cm-1)")
              )
         )
-
+=#
 display(plot([plotsTHz...], Layout(xaxis_title= "Frequency (THz)",
                                    yaxis= attr(title = "Refractive Index"),
                                    yaxis2 = attr(title = "Absorption Coefficient (cm-1)",
