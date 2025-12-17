@@ -37,9 +37,9 @@ end =#
   z_end::Float64 = 0.0003164830106348573*5 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
   DB_Name::String = "./results/3test"
   DifferentialEquationSum::Int = 0
-  cry::Int = 4 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
+  cry::Int = 3 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
   T::Float64 = 300
   N::Int=8e4
-  MPAorder::Int = 3
+  MPAorder::Int = 4
 end
 

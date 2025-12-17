@@ -55,76 +55,87 @@ function neo(lambda, T, cry)
     return n
 end
 
-function ngp_symbolic(lambda, T, cry)
-      # ng::Float64 = 1.
-  if cry == 4 # GaAs
-    @variables l
-    lambda1 = lambda .* 1e6
+#############################################
+# The below functions are needed to make the symbolic derivatives of the group index ngp thread-safe
+#############################################
+using Base.Threads: ReentrantLock
+const _ngp_fun_lock = RentrantLock()
+const _ngp_fun_cache = Dict{Int, Function}() # key = cry (add temperature T if ever needed)
 
-    a0 = 4.372514
-    a = [5.466742 0.0242996 1.957522]
-    b = [0.4431307 0.8746453 36.9166]
+function _get_ngp_fun(cry::Int)
+    lock(_ngp_fun_lock) do
+        if haskey(_ngp_fun_cache, cry)
+            return _ngp_fun_cache[cry]
+        end
 
-    n0 = @. real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) + a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
+        @variables l
 
-    a =  n0 - l * Symbolics.derivative(n0, l)
-    #l = lambda1;
-      # ng_sym = @. Symbolics.value(substitute(a, l => lambda1))
-      ngp_fun = Symbolics.build_function(a, l; expression=Val(false))
-      ngp_ = ngp_fun(lambda1)
+        expr = if cry == 4 # GaAs
+
+            a0 = 4.372514
+            a = [5.466742 0.0242996 1.957522]
+            b = [0.4431307 0.8746453 36.9166]
+
+            n0 = @. real.(sqrt.(a0 + 1 + a[(1)] * l .^ 2 ./ (l .^ 2 - b[(1)]^2) + a[(2)] * l .^ 2 ./ (l .^ 2 - b[(2)]^2) +
+                a[(3)] * l .^ 2 ./ (l .^ 2 - b[(3)]^2)))
+
+            n0 - l * Symbolics.derivative(n0, l)
 #=
       neo_singleVariable = x -> neo(x, T, cry)
 
       ng = neo_singleVariable.(lambda) - lambda .* dfridr.(neo_singleVariable, lambda, 30e-6)
 =#
-  elseif cry == 3 #GaP
-    @variables l
-    lambda1 = lambda * 1e6
-    a1 = 1.39
-    a2 = 0.172
-    b1 = 4.131
-    b2 = 0.234
-    c1 = 2.57
-    c2 = 0.345
-    d1 = 2.056
-    d2 = 27.52
+        elseif cry == 3 #GaP
 
-      n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
+            a1 = 1.39
+            a2 = 0.172
+            b1 = 4.131
+            b2 = 0.234
+            c1 = 2.57
+            c2 = 0.345
+            d1 = 2.056
+            d2 = 27.52
+
+            n0 = sqrt(1 + a1 * l .^ 2 ./ (l .^ 2 - a2^2) + b1 * l .^ 2 ./ (l .^ 2 - b2^2) + c1 * l .^ 2 ./ (l .^ 2 - c2^2) + d1 * l .^ 2 ./ (l .^ 2 - d2^2))
 
       # neo_singleVariable = x -> neo(x, T, cry) 
 
       # ng = neo_singleVariable(lambda) - lambda * dfridr(neo_singleVariable, lambda, 30e-6)
 
-    a = n0 - l * Symbolics.derivative(n0, l)
-    #l = lambda1
-      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
-      ngp_ =  ngp_fun(lambda1)
+            n0 - l * Symbolics.derivative(n0, l)
 
       # LN
-  elseif cry == 0
-    @variables l
-    lambda1 = lambda .* 1e6
-    n0 = sqrt.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)
-    a = n0 - l * Symbolics.derivative(n0, l)
-    #l = lambda1
-      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
-      ngp_ =  ngp_fun(lambda1)
-      # ZnTe
-  elseif cry == 2
-      @variables l
-      lambda1 = lambda .* 1e6
-      # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
-      
-      n0 = sqrt( 9.92 + (0.42530)/(l^2 - 0.37766^2) + (2.63580)/(l^2 - 56.5^2) )
-      a = n0 - l * Symbolics.derivative(n0,l)
-      
-      ngp_fun =  Symbolics.build_function(a, l; expression=Val(false))
-      ngp_ =  ngp_fun(lambda1)
-  end
-    return ngp_
-end
+        elseif cry == 0
 
-    
+            n0 = sqrt.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914)
+                       .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)
+            n0 - l * Symbolics.derivative(n0, l)
+      # ZnTe
+        elseif cry == 2
+
+            # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
+      
+            n0 = sqrt( 9.92 + (0.42530)/(l^2 - 0.37766^2) + (2.63580)/(l^2 - 56.5^2) )
+            n0 - l * Symbolics.derivative(n0,l)
+
+        else
+            error("No group index model for crystal = $cry")
+        end
+        f = Symbolics.build_function(expr, l; expression=Val(false))
+        f = (f is Tuple) ? f[1] : f # because some Symbolic versions return a tuple (like some versions of ZnTe)
+        _ngp_fun_cache[cry] = f
+        return f
+    end
+end     
+
+
+function ngp_symbolic(lambda, T, cry)
+    # Mind T is not used for the moment, but just keep it in case you add temperature-dependent ref and group index
+    lambda1 = lambda * 1e6
+    f = _get_ngp_fun(cry_dict)
+    return f(lambda1)
+end
+ 
 
 function ngp(lambda, T, cry)::Float64
     ng = ngp_symbolic(lambda, T, cry)

@@ -13,7 +13,6 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 =#
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
-#=
 
 dir = "./results/GaP_pulseDuration_3THz/"
 files = readdir(dir)
@@ -86,10 +85,10 @@ display(plot(Plot([plotsSpect...], merge(lout_general, lout_spectr))))
 display(plot(Plot([plotsPumpEnt...], merge(lout_general, lout_pmp))))
 
 display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp))))
-=#
+
 
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
-
+#=
 
 frequencies = (0.1e12:1e10:7.5e12)
 
@@ -112,6 +111,7 @@ end
 display(plot([plots_domainPeriod...],
              Layout(xaxis_title= "Frequency (THz)",
                     yaxis_title = "Domain Period (mm)")))
+=#
 #=
 # Define traces
 trace1 = scatter(
