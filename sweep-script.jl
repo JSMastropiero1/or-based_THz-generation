@@ -1,13 +1,11 @@
 
-
-
 # Sweep for τ variable
 using Printf
 
 include("input.jl")
 include("main.jl")
-
-working_dir  =  "./results/manuscript/GaP/"
+#=
+working_dir  =  "./results/manuscript/GaAs/"
 
 thz_frequencies = (0.5:0.5:5) .* 1e12
 taus_long = (200:100:600) .* 1e-15
@@ -56,12 +54,13 @@ for (simu_path, freq) in iter
         name = simu_path*@sprintf("%3.0f fs", tau*1e15)
         runcalc(userInputs(tau = tau,
                            period_length = Λ,
-                           nu0 = freq + 1e11*(1 - 2*rand()),
+                           nu0 = freq + 0.5e11*(1 - 2*rand()),
                            z_end = Λ * 5,
                            DB_Name = name)
                 )
     end
 end
+=#
 #########################################################################
 #=
 @threads for param in params
@@ -70,3 +69,98 @@ end
           )
 end
 =#
+#########################################################################
+
+# LIDT
+# ZnTe ~=  > 100 GW / cm^2
+# GaP ~= 60 GW / cm^2
+# GaAs ~= < 200 GW / cm^2
+#=
+working_dir = "./results/manuscript/GaP/pulse_sequence/"
+
+
+inputs = userInputs()
+
+λ_pump = inputs.lambda0
+T = inputs.T
+crystal = inputs.cry
+
+Λ_centFreq = domainPeriod(4e12, λ_pump, T, crystal)
+
+periodNumbers = (1:15) .* Λ_centFreq
+
+# intensities = [1e-2, 1e-1, 1, 1e1, 3e1, 6e1] .* 1e13 # 1 GW / cm^2 = 1e13 W/m^2
+# intensities = [1e-2, 1e-1, 1, 2, 5, 1e1, 2e1, 3e1, 5e1, 1e2] .* 1e13
+
+names = String[]
+
+for ii in eachindex(periodNumbers)
+    push!(names, working_dir*(@sprintf("%02i periods_1GW-cm^-2", ii) ) )
+end
+
+ngp(λ_pump, T, crystal)
+ngp(λ_pump/2, T, crystal)
+
+
+@threads for ii in eachindex(periodNumbers)
+    runcalc(userInputs(period_length = Λ_centFreq,
+                       I0 = 1e13,
+                       z_end = periodNumbers[ii],
+                       DB_Name = names[ii])
+            )
+end
+
+names = String[]
+
+for ii in eachindex(periodNumbers)
+    push!(names, working_dir*(@sprintf("%02i periods_3GW-cm^-2", ii) ) )
+end
+
+
+@threads for ii in eachindex(periodNumbers)
+    runcalc(userInputs(period_length = Λ_centFreq,
+                       I0 = 3e13,
+                       z_end = periodNumbers[ii],
+                       DB_Name = names[ii])
+            )
+end
+=#
+############################################################################
+
+
+working_dir = "./results/manuscript/GaP/chirp-and-delay/"
+
+
+inputs = userInputs()
+
+λ_pump = inputs.lambda0
+T = inputs.T
+crystal = inputs.cry
+τ = inputs.tau
+
+# taus_long = (200:100:600) .* 1e-15
+# taus_short = (50:10:150) .* 1e-15
+# taus = Float64[]
+
+chirpedPulseDurations = (1:12) .* 1e-12
+
+
+names = []
+
+for ii in eachindex(chirpedPulseDurations)
+    push!(names, working_dir*(@sprintf("%.0f", chirpedPulseDurations[ii]*1e12 ))*" ps" )
+end
+
+
+ngp(λ_pump, T, crystal)
+ngp(λ_pump/2, T, crystal)
+
+
+@threads for ii in eachindex(chirpedPulseDurations)
+    # gdd = τ^2/4/log(2)/sqrt(chirpedPulseDurations[ii]^2/τ^2)
+    runcalc(userInputs(chirped = chirpedPulseDurations[ii],
+                       DB_Name = names[ii])
+            )
+end
+
+###########################################################################

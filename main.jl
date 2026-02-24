@@ -35,7 +35,7 @@ function runcalc(inputs::userInputs = userInputs())
 
   elochirp = 0 * 1 * z_vegso / 2
 
-  omegaMAX = 1.2 * omega0
+  omegaMAX = 1.2 * omega0 # default = 1.2
 
   dt = 2 * pi / omegaMAX
   t = (0:N-1) * dt
@@ -131,7 +131,7 @@ function runcalc(inputs::userInputs = userInputs())
     Aot = A0t .* exp.(-2 * log(2) .* t .^ 2 / tau^2) .* exp.(1im * omega0 * t)
      Aop = fft(Aot) .* exp.( 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi
   elseif inputs.multipulse_technique == 1
-    if inputs.Intcorrection == 1
+    if inputs.Intcorrection == 1 # Chirp and delay
       I0 = I0*sqrt(inputs.tau^4+(4*log(2)*GDD)^2)/inputs.tau^2
     end
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
@@ -140,7 +140,7 @@ function runcalc(inputs::userInputs = userInputs())
     Aot = A0t * exp.(-2 * log(2) * t .^ 2 / tau^2) .* exp.(1im * omega0 * t)/2    
     Aop = fft(Aot) .* exp.(1 * 1im * GD / 2 * (omega .- omega0) + 1 * 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi .+
     fft(Aot) .* exp.(-1im*GD/2 .* (omega .- omega0) + 1im*GDD/2 .* (omega .- omega0) .^ 2) * dt / 2 / pi
-  elseif inputs.multipulse_technique == 2
+  elseif inputs.multipulse_technique == 2 # Pulse Sequences
     Aot = zeros(size(t))
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
     T_d = inputs.multipulse_number/nu0
@@ -149,7 +149,7 @@ function runcalc(inputs::userInputs = userInputs())
     end
     Aop = fft(Aot) .* exp.(1im * (k_omega - k_omega0) * elochirp) * dt / 2 / pi
   
-  elseif inputs.multipulse_technique == 3
+  elseif inputs.multipulse_technique == 3 # GT Interferometry 
     if inputs.Intcorrection == 1
       I0 = I0*sqrt(inputs.tau^4+(4*log(2)*GDD)^2)/inputs.tau^2
     end
@@ -176,7 +176,7 @@ function runcalc(inputs::userInputs = userInputs())
       Aop = Aop .+ A_bent .* GTT
       A_bent = A_bent .* GTR      
     end
-    if inputs.GT_second ==1
+    if inputs.GT_second == 1
       if inputs.GT_second_time_delay<1
         L_GT = c*inputs.GT_second_time_delay+0.39*lambda0  
       else
@@ -215,7 +215,7 @@ function runcalc(inputs::userInputs = userInputs())
       Aop = sqrt(I0/maximum(Iop)).*Aop
     end
 
-  elseif inputs.multipulse_technique == 4      
+  elseif inputs.multipulse_technique == 4 # Pulse Sequence with Gaussian distortion
       Aot = zeros(size(t))
       A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)      
       pulse_number = round(2*(inputs.chirped/tau))
@@ -226,9 +226,27 @@ function runcalc(inputs::userInputs = userInputs())
       #  Aot = Aot .* exp.(-2* log(2)* t.^2/inputs.chirped^2)
       Aot = 0.5*A0t*exp.(-2*log(2)*t.^2 ./ inputs.chirped^2) .* exp.(1im *(omega0-pi*inputs.multipulse_frequence) .* t) .+ 
             0.5*A0t*exp.(-2*log(2)*t.^2 ./ inputs.chirped^2) .* exp.(1im *(omega0+pi*inputs.multipulse_frequence) .* t)
-      Aop = fft(Aot) .* exp.(1im * (k_omega - k_omega0) * elochirp) * dt / 2 / pi     
-  end
+      Aop = fft(Aot) .* exp.(1im * (k_omega - k_omega0) * elochirp) * dt / 2 / pi
+  elseif inputs.multipulse_technique == 5 # Beating two Quasi-CW lines
+      Aot = zeros(size(t))
+      A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
+      δω::Float64 = 0
+      if inputs.multipulse_frequence == 0
+          δω = 2*pi*nu0
+      else
+          δω = 2*pi*inputs.multipulse_frequence
+      end    
+      for ii in inputs.multipulse_number
+          Aot = @. Aot + A0t * exp(-2*log(2) * t^2 / tau^2 ) * exp(1im* (omega0 - (ii-1)*δω) * t )
+      end
+      # Aot = A0t .* Aot
+      Aop = fft(Aot) .* exp.(1im .* (k_omega .- k_omega0) .* elochirp) .* dt/2/pi # 
 
+      plot_beating = scatter(x = t.* 1e12, y = real.(Aot .* 1e-5), line = attr(color = "blue"))
+
+      # println(Aot)             
+      display(Plot(plot_beating, merge(lout_general, lout_thz)))
+  end
 
   
   ATHz = zeros(size(Aop))
@@ -241,9 +259,9 @@ function runcalc(inputs::userInputs = userInputs())
     FI = FA .^2
 
     # Differential equations
-  A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0) 
+    A_komp::differentialEqInputs = differentialEqInputs(Aop=Aop, ATHz=ATHz, cumulativePhase=zeros(N), Nc=0) 
   # A_komp::LNeqInputs = LNeqInputs(Aop=Aop, ATHz=ATHz)
-    # A_komp::COdifferentialEqInputs = COdifferentialEqInputs(Aop = Aop, ATHZ = ATHz, ASH = ASH)
+    # A_komp::COdifferentialEqInputs = COdifferentialEqInputs(Aop = Aop, ATHz = ATHz, ASH = ASH)
 
 
     ATHz = A_komp.ATHz

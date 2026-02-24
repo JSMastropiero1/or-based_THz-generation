@@ -1,4 +1,4 @@
-
+# 
 include("typedefs.jl")
 using Waveforms
 
@@ -49,7 +49,7 @@ function neo(lambda, T, cry)
     n = real.(sqrt.(Complex.((2.6734 .* l .^ 2) ./ (l .^ 2 .- 0.01764) .+ (1.229 .* l .^ 2) ./ (l .^ 2 .- 0.05914) .+ (12.614 .* l .^ 2) ./ (l .^ 2 .- 474.6) .+ 1)))
   elseif cry == 2
       lambda1 = lambda .* 1e6
-      n = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/(lambda1^2 - 56.5^2 + 1im) ) ) )
+      n = @. real( sqrt( complex(9.92 + (0.42530)/(lambda1^2 - 0.37766^2) + (2.63580)/((lambda1/56.5)^2 - 1 + 0*1im) ) ) )
       # I slightly modified the formula to avoid divergence
   end
     return n
@@ -59,7 +59,7 @@ end
 # The below functions are needed to make the symbolic derivatives of the group index ngp thread-safe
 #############################################
 using Base.Threads: ReentrantLock
-const _ngp_fun_lock = RentrantLock()
+const _ngp_fun_lock = ReentrantLock()
 const _ngp_fun_cache = Dict{Int, Function}() # key = cry (add temperature T if ever needed)
 
 function _get_ngp_fun(cry::Int)
@@ -122,7 +122,7 @@ function _get_ngp_fun(cry::Int)
             error("No group index model for crystal = $cry")
         end
         f = Symbolics.build_function(expr, l; expression=Val(false))
-        f = (f is Tuple) ? f[1] : f # because some Symbolic versions return a tuple (like some versions of ZnTe)
+        f = (f isa Tuple) ? f[1] : f # because some Symbolic versions return a tuple (like some versions of ZnTe)
         _ngp_fun_cache[cry] = f
         return f
     end
@@ -132,7 +132,7 @@ end
 function ngp_symbolic(lambda, T, cry)
     # Mind T is not used for the moment, but just keep it in case you add temperature-dependent ref and group index
     lambda1 = lambda * 1e6
-    f = _get_ngp_fun(cry_dict)
+    f = _get_ngp_fun(cry)
     return f(lambda1)
 end
  
@@ -155,6 +155,49 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   else cry == 2
+      #=
+      λ = 3e8*2*pi./omega 
+      ϵ_0 = 9.92
+      ϵ_inf = 6.0
+      λ_I = 55.56
+      nTHz = @. real( sqrt( complex( (ϵ_0 - ϵ_inf * (λ_I/λ)^2)/(1 - (λ_I/λ)^2) ) ) )
+      =#
+      
+      λ = 3e8*2*pi./omega 
+      ϵ_inf = 6.2
+      ϵ0 = 8.3
+      δ = 0.017 # 0.075
+      N = 2.4 # ϵ0 - ϵ_inf
+      λ_I = 56.5e-6
+      Ω = λ_I ./ λ
+      ϵ1 = @. ϵ_inf + N*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
+      ϵ2 = @. N*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
+      nTHz = @. sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+      
+      #=
+      nTHz_tmp = Vector{Float64}(undef, length(omega))
+      @inbounds for ii in eachindex(omega)
+          λ_ii = 3e8*2*pi/omega[ii] .* 1e6
+          if λ_ii > 184
+              ϵ_0 = 9.92
+              ϵ_inf = 6.0
+              λ_I = 55.56
+              nTHz_tmp[ii] = real( sqrt( complex( (ϵ_0 - ϵ_inf * (λ_I/λ_ii)^2)/(1 - (λ_I/λ_ii)^2) ) ) )
+          else λ_ii > 24
+              ϵ_inf = 6.2
+              ϵ0 = 8.3
+              δ = 0.075
+              N = 2.4
+              λ_I = 56.5e-6
+              Ω = λ_I / λ_ii
+              ϵ1 = ϵ_inf + (ϵ0 - ϵ_inf)*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
+              ϵ2 = (ϵ0 - ϵ_inf)*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
+              nTHz_tmp[ii] = sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
+          end
+      end
+      nTHz = nTHz_tmp[1]
+      =#
+      #=
       hbar = 6.582119569e−16
       nTHz_tmp = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
@@ -183,6 +226,7 @@ function nTHzo(omega, T, cry, Nc=0)
           end
       end
       nTHz = nTHz_tmp[1]
+      =#
   end
     return nTHz
 end
@@ -272,12 +316,12 @@ function diffegy_conv(z, A_kompozit::COdifferentialEqInputs, khi, misc::miscInpu
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
 
-  thzAbsorption = aTHzo(misc.RTC.omega, 300, misc.IN.cry)
+  thzAbsorption = abs.(aTHzo(misc.RTC.omega, 300, misc.IN.cry))
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
 
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
-  temp11 = temp11[NN:end] .* exp.(1im .* misc.RTC.k_OMEGA .* z) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA) .* misc.RTC.domega - 1 .* thzAbsorption / 2 .* ATHz
+  temp11 = temp11[NN:end] .* exp.(1im .* misc.RTC.k_OMEGA .* z) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_OMEGA) .* misc.RTC.domega - 1 .* thzAbsorption ./ 2 .* ATHz
   temp11[1] = 0
   #  return temp11
   #end
@@ -463,6 +507,8 @@ function er(omega, T, cry, Nc=0)
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
 
   elseif cry == 2 # ZnTe
+      
+      #=
       hbar = 6.582119569e-16 # in eV sec
       e0 = 2.28
       e0delta = 3.2
@@ -520,6 +566,7 @@ function er(omega, T, cry, Nc=0)
       eps7 = @. c / (1 - χ2^2 - im * χ2 * gamma)
 
       er_ = e1_inf + eps1 + eps36 + eps4 + eps7
+      =#
   end
     return er_
 end

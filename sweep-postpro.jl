@@ -14,13 +14,14 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
-dir = "./results/GaP_pulseDuration_3THz/"
+dir = "./results/manuscript/GaP/chirp-and-delay/"
 files = readdir(dir)
 plotsEffic = []
 plotsField = []
-plotsSpect = []
+plotsSpect = [] 
 plotsPumpEnt = []
 plotsPumpExit = []
+plotsPumpSpect = []
 
 
 colors = distinguishable_colors(length(files), [RGB(1,1,1), RGB(0,0,0)], dropseed= true)
@@ -32,6 +33,7 @@ cry_length = read(h5open(dir*"$(files[1])")["inp/z_end"])
 idxExit = findnearest(zvals, cry_length*1e3)
 
 for nn in 1:length(files)
+    
     push!(plotsEffic, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
                               y = read(h5open(dir*"$(files[nn])")["effic"]) .* 100,
                               name= files[nn],
@@ -62,7 +64,7 @@ for nn in 1:length(files)
                                 line =
                                     attr(color = RGB(pcolors[nn]...) )
                                 )
-
+ 
           )
     
     push!(plotsPumpExit, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
@@ -72,6 +74,103 @@ for nn in 1:length(files)
                                      attr(color = RGB(pcolors[nn]...) )
                                  )
           )
+    
+    push!(plotsPumpSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                                  y= read(h5open(dir*"$(files[nn])")["$(idxExit)/Aop"]),
+                                  name=files[nn],
+                                  line =
+                                      attr(color = RGB(pcolors[nn]...) )
+                                  )
+    )
+ 
+end
+
+
+# PLOTS 
+display(plot(Plot([plotsEffic...], merge(lout_general, lout_effic))))
+
+display(plot(Plot([plotsField...], merge(lout_general, lout_thz))))
+
+display(plot(Plot([plotsSpect...], merge(lout_general, lout_spectr))))
+
+display(plot(Plot([plotsPumpEnt...], merge(lout_general, lout_pmp))))
+
+display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp)))) 
+
+display(plot(Plot([plotsPumpSpect...], merge(lout_general, lout_spectr))))
+
+##############################################################################################################
+#=
+dir = "./results/manuscript/ZnTe/1.0-THz/"
+files = readdir(dir)
+plotsEffic = []
+plotsField = []
+plotsSpect = []
+plotsPumpEnt = []
+plotsPumpExit = []
+plotsPumpSpect = []
+
+
+colors = distinguishable_colors(length(files), [RGB(1,1,1), RGB(0,0,0)], dropseed= true)
+pcolors = map(color -> (red(color), green(color), blue(color)), colors)
+
+
+for nn in 1:length(files)
+    
+    z_values = read(h5open(dir*"$(files[nn])")["zsave"])
+    indexEnt = findnearest(z_values, 0)
+    crystal_length = read(h5open(dir*"$(files[nn])")["inp/z_end"])
+    indexExit = findnearest(z_values, crystal_length*1e3)
+
+    push!(plotsEffic, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
+                              y = read(h5open(dir*"$(files[nn])")["effic"]) .* 100,
+                              name= files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
+          )
+
+    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                              y=read(h5open(dir*"$(files[nn])")["$(indexExit)/ETHz"]) .* 1e-5 .+ 1*(15 - nn),
+                              name=files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
+          )
+
+    push!(plotsSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                              y= read(h5open(dir*"$(files[nn])")["$(indexExit)/ATHz"]),
+                              name=files[nn],
+                              line =
+                                  attr(color = RGB(pcolors[nn]...) )
+                              )
+          )
+
+    push!(plotsPumpEnt, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
+                                y= read(h5open(dir*"$(files[nn])")["$(indexEnt)/Eop"]) .* 1e-13,
+                                name=files[nn],
+                                line =
+                                    attr(color = RGB(pcolors[nn]...) )
+                                )
+
+          )
+    
+    push!(plotsPumpExit, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
+                                 y= read(h5open(dir*"$(files[nn])")["$(indexExit)/Eop"]) .* 1e-13,
+                                 name=files[nn],
+                                 line =
+                                     attr(color = RGB(pcolors[nn]...) )
+                                 )
+          )
+    
+    push!(plotsPumpSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                                  y= read(h5open(dir*"$(files[nn])")["$(indexExit)/Aop"]),
+                                  name=files[nn],
+                                  line =
+                                      attr(color = RGB(pcolors[nn]...) )
+                                  )
+          )
+    
 end                             
 
 
@@ -85,6 +184,11 @@ display(plot(Plot([plotsSpect...], merge(lout_general, lout_spectr))))
 display(plot(Plot([plotsPumpEnt...], merge(lout_general, lout_pmp))))
 
 display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp))))
+
+display(plot(Plot([plotsPumpSpect...], merge(lout_general, lout_spectr))))
+=#
+##############################################################################################################
+        
 
 
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
@@ -188,3 +292,4 @@ yaxis2 = attr(
 plot([trace1], layout)
 # plot([trace1, trace2, trace3, trace4, trace5], layout)
 =#
+########################################################################################
