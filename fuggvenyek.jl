@@ -115,7 +115,7 @@ function _get_ngp_fun(cry::Int)
 
             # n0 = sqrt.( 4.27 .+ 3.01 .* l.^2 ./ (l.^2 .- 0.142) )
       
-            n0 = sqrt( 9.92 + (0.42530)/(l^2 - 0.37766^2) + (2.63580)/(l^2 - 56.5^2) )
+            n0 = sqrt( 9.92 + (0.42530)/(l^2 - 0.37766^2) + (2.63580)/((l/56.5)^2 - 1) )
             n0 - l * Symbolics.derivative(n0,l)
 
         else
@@ -454,6 +454,8 @@ function aTHzo(omega, T, cry, NNc = 0)
     b0 = 1.07e-2 .* 1e12 .^ -2
     alpha = (a0 .+ b0 .* T .^ 2) .* nu .^ 2
   elseif cry == 2 # ZnTe
+      alpha = @. 2*omega/3e8 * imag(sqrt(er(omega, T, cry)))
+      #=
     hbar = 6.582119569e-16 # in eV sec
     alpha = Vector{Float64}(undef, length(omega))
       @inbounds for i in eachindex(omega)
@@ -476,9 +478,9 @@ function aTHzo(omega, T, cry, NNc = 0)
               alpha[i] = 2 * omega[i] / 3e8 * abs(imag(sqrt(complex(er(omega[i], T, cry)[i]))))
           end
       end
+      =#
       
   end
-
   return alpha
 end
 
@@ -507,7 +509,13 @@ function er(omega, T, cry, Nc=0)
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
 
   elseif cry == 2 # ZnTe
-      
+      ϵ_inf = 7.8 # from paper "Optical properties of zinc telluride in the infrared", Narita et. al.
+      ϵ0 = 10.38
+      ω_T = 2*pi*3e8/179*1e2
+      Γ = 2.5e-2
+      real_ϵ = @. ϵ_inf + ((ϵ0 - ϵ_inf) * (1 - (omega/ω_T)^2) )/((1 - (omega/ω_T)^2)^2 + (omega*Γ/ω_T)^2 )
+      imag_ϵ = @. ((ϵ0 - ϵ_inf) * Γ*omega/ω_T) /((1 - (omega/ω_T)^2)^2 + (omega*Γ/ω_T)^2 )
+      er_ = @. real_ϵ + 1im * imag_ϵ
       #=
       hbar = 6.582119569e-16 # in eV sec
       e0 = 2.28
