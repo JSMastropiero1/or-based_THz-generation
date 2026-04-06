@@ -155,6 +155,7 @@ function nTHzo(omega, T, cry, Nc=0)
     C = 2.82e-3 .* 1e12 .^ -4
     nTHz = A .+ B .* nu .^ 2 .+ C .* nu .^ 4
   else cry == 2
+      nTHz = real.(sqrt.(complex.(er(omega, T, cry, Nc))))
       #=
       λ = 3e8*2*pi./omega 
       ϵ_0 = 9.92
@@ -162,8 +163,8 @@ function nTHzo(omega, T, cry, Nc=0)
       λ_I = 55.56
       nTHz = @. real( sqrt( complex( (ϵ_0 - ϵ_inf * (λ_I/λ)^2)/(1 - (λ_I/λ)^2) ) ) )
       =#
-      
-      λ = 3e8*2*pi./omega 
+      #=
+      λ = 3e8*2*pi./omega # Refractive index of ZnS, ZnSe, and ZnTe and its wavelength and temperature derivatives, H.H. Li
       ϵ_inf = 6.2
       ϵ0 = 8.3
       δ = 0.017 # 0.075
@@ -173,7 +174,7 @@ function nTHzo(omega, T, cry, Nc=0)
       ϵ1 = @. ϵ_inf + N*(1 - Ω^2) / ((1-Ω^2)^2 + δ^2*Ω^2)
       ϵ2 = @. N*δ*Ω / ((1-Ω^2)^2 + δ^2*Ω^2)
       nTHz = @. sqrt( ( ϵ1 + sqrt(ϵ1^2 + ϵ2^2)) /2)
-      
+      =#
       #=
       nTHz_tmp = Vector{Float64}(undef, length(omega))
       @inbounds for ii in eachindex(omega)
@@ -509,13 +510,21 @@ function er(omega, T, cry, Nc=0)
     -op2 ./ (omega .^ 2 + 1im * omega / tsc)
 
   elseif cry == 2 # ZnTe
+      ϵ_el = 7.44 # from paper "Measurements of the THz absorption and dispersion of ZnTe and their relevance to the electro-optic detection of...
+      ϵ_st = 2.58 # ... of THz radiation" G.Gallot et al, 1999.
+      Ω_TO = 2*pi*5.32e12
+      γ = 2*pi*0.025e12 
+      er_ = @. ϵ_el + (ϵ_st * Ω_TO^2)/(Ω_TO^2 - omega^2 + 2im*γ*omega)
+      ####################################################################################################
+      #=
       ϵ_inf = 7.8 # from paper "Optical properties of zinc telluride in the infrared", Narita et. al.
       ϵ0 = 10.38
-      ω_T = 2*pi*3e8/179*1e2
+      ω_T = 3e8*179e2
       Γ = 2.5e-2
       real_ϵ = @. ϵ_inf + ((ϵ0 - ϵ_inf) * (1 - (omega/ω_T)^2) )/((1 - (omega/ω_T)^2)^2 + (omega*Γ/ω_T)^2 )
       imag_ϵ = @. ((ϵ0 - ϵ_inf) * Γ*omega/ω_T) /((1 - (omega/ω_T)^2)^2 + (omega*Γ/ω_T)^2 )
       er_ = @. real_ϵ + 1im * imag_ϵ
+      =#
       #=
       hbar = 6.582119569e-16 # in eV sec
       e0 = 2.28

@@ -14,7 +14,7 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
-dir = "./results/manuscript/GaP/chirp-and-delay/"
+dir = "./results/manuscript/GaP/2.5-THz/"
 files = readdir(dir)
 plotsEffic = []
 plotsField = []
@@ -42,7 +42,7 @@ for nn in 1:length(files)
                               )
           )
 
-    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
                               y=read(h5open(dir*"$(files[nn])")["$(idxExit)/ETHz"]) .* 1e-5,
                               name=files[nn],
                               line =
@@ -130,7 +130,7 @@ for nn in 1:length(files)
                               )
           )
 
-    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e-12,
                               y=read(h5open(dir*"$(files[nn])")["$(indexExit)/ETHz"]) .* 1e-5 .+ 1*(15 - nn),
                               name=files[nn],
                               line =

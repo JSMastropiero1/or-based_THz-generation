@@ -4,8 +4,8 @@ using Printf
 
 include("input.jl")
 include("main.jl")
-#=
-working_dir  =  "./results/manuscript/GaAs/"
+
+working_dir  =  "./results/manuscript/GaP/"
 
 thz_frequencies = (0.5:0.5:5) .* 1e12
 taus_long = (200:100:600) .* 1e-15
@@ -55,12 +55,12 @@ for (simu_path, freq) in iter
         runcalc(userInputs(tau = tau,
                            period_length = Λ,
                            nu0 = freq + 0.5e11*(1 - 2*rand()),
-                           z_end = Λ * 5,
+                           z_end = Λ * 10,
                            DB_Name = name)
                 )
     end
 end
-=#
+
 #########################################################################
 #=
 @threads for param in params
@@ -126,9 +126,9 @@ end
 end
 =#
 ############################################################################
+#=
 
-
-working_dir = "./results/manuscript/GaP/chirp-and-delay/"
+working_dir = "./results/manuscript/GaP/C-and-D_longPulses/"
 
 
 inputs = userInputs()
@@ -142,7 +142,7 @@ crystal = inputs.cry
 # taus_short = (50:10:150) .* 1e-15
 # taus = Float64[]
 
-chirpedPulseDurations = (1:12) .* 1e-12
+chirpedPulseDurations = (15:5:40) .* 1e-12
 
 
 names = []
@@ -162,5 +162,5 @@ ngp(λ_pump/2, T, crystal)
                        DB_Name = names[ii])
             )
 end
-
+=#
 ###########################################################################
