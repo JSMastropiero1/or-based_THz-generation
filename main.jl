@@ -140,7 +140,7 @@ function runcalc(inputs::userInputs = userInputs())
     Aot = A0t * exp.(-2 * log(2) * t .^ 2 / tau^2) .* exp.(1im * omega0 * t)/2    
     Aop = fft(Aot) .* exp.(1 * 1im * GD / 2 * (omega .- omega0) + 1 * 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi .+
     fft(Aot) .* exp.(-1im*GD/2 .* (omega .- omega0) + 1im*GDD/2 .* (omega .- omega0) .^ 2) * dt / 2 / pi
-  elseif inputs.multipulse_technique == 2 # Pulse Sequences
+  elseif inputs.multipulse_technique == 2 # Burst of pulses
     Aot = zeros(size(t))
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
     T_d = inputs.multipulse_number/nu0
@@ -236,16 +236,22 @@ function runcalc(inputs::userInputs = userInputs())
       else
           δω = 2*pi*inputs.multipulse_frequence
       end    
-      for ii in inputs.multipulse_number
-          Aot = @. Aot + A0t * exp(-2*log(2) * t^2 / tau^2 ) * exp(1im* (omega0 - (ii-1)*δω) * t )
+      for ii in 1:inputs.multipulse_number
+          Aot = @. Aot + A0t * exp(-2*log(2) * t^2 / tau^2 ) * exp(1im* (omega0 + (ii - (inputs.multipulse_number+1)/2)*δω) * t )
       end
+
+      if inputs.Intcorrection == 1
+          I_peak = e0 * c * neo(lambda0,T,cry) * maximum(abs2, Aot) / 2
+          Aot = sqrt(I0/I_peak) .* Aot
+      end
+      
       # Aot = A0t .* Aot
       Aop = fft(Aot) .* exp.(1im .* (k_omega .- k_omega0) .* elochirp) .* dt/2/pi # 
 
-      plot_beating = scatter(x = t.* 1e12, y = real.(Aot .* 1e-5), line = attr(color = "blue"))
+      # plot_beating = scatter(x = t.* 1e12, y = real.(Aot .* 1e-5), line = attr(color = "blue"))
 
       # println(Aot)             
-      display(Plot(plot_beating, merge(lout_general, lout_thz)))
+      # display(Plot(plot_beating, merge(lout_general, lout_thz)))
   end
 
   

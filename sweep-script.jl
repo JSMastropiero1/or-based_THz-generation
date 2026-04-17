@@ -4,8 +4,8 @@ using Printf
 
 include("input.jl")
 include("main.jl")
-
-working_dir  =  "./results/manuscript/GaP/"
+#=
+working_dir  =  "./results/manuscript/GaAs/"
 
 thz_frequencies = (0.5:0.5:5) .* 1e12
 taus_long = (200:100:600) .* 1e-15
@@ -54,13 +54,13 @@ for (simu_path, freq) in iter
         name = simu_path*@sprintf("%3.0f fs", tau*1e15)
         runcalc(userInputs(tau = tau,
                            period_length = Λ,
-                           nu0 = freq + 0.5e11*(1 - 2*rand()),
-                           z_end = Λ * 10,
+                           nu0 = freq + 0.1e11*(1 - 2*rand()),
+                           z_end = Λ * 15,
                            DB_Name = name)
                 )
     end
 end
-
+=#
 #########################################################################
 #=
 @threads for param in params
@@ -126,10 +126,8 @@ end
 end
 =#
 ############################################################################
-#=
 
-working_dir = "./results/manuscript/GaP/C-and-D_longPulses/"
-
+working_dir = "./results/manuscript/GaAs/beating_2.0-THz/"
 
 inputs = userInputs()
 
@@ -141,14 +139,21 @@ crystal = inputs.cry
 # taus_long = (200:100:600) .* 1e-15
 # taus_short = (50:10:150) .* 1e-15
 # taus = Float64[]
+taus = [5e-12, 10e-12, 20e-12, 30e-12, 40e-12, 50e-12]
+# intensities = [1, 2, 3, 4, 5, 6] .* 1e13
+#=
+for ii in eachindex(taus_short)
+    push!(taus, taus_short[ii])
+end
 
-chirpedPulseDurations = (15:5:40) .* 1e-12
-
-
+for ii in eachindex(taus_long)
+    push!(taus, taus_long[ii])
+end
+=#
 names = []
 
-for ii in eachindex(chirpedPulseDurations)
-    push!(names, working_dir*(@sprintf("%.0f", chirpedPulseDurations[ii]*1e12 ))*" ps" )
+for ii in eachindex(taus)
+    push!(names, working_dir*(@sprintf("%3i ps", taus[ii]*1e12 ) ) )
 end
 
 
@@ -156,11 +161,10 @@ ngp(λ_pump, T, crystal)
 ngp(λ_pump/2, T, crystal)
 
 
-@threads for ii in eachindex(chirpedPulseDurations)
-    # gdd = τ^2/4/log(2)/sqrt(chirpedPulseDurations[ii]^2/τ^2)
-    runcalc(userInputs(chirped = chirpedPulseDurations[ii],
+@threads for ii in eachindex(taus)
+    runcalc(userInputs(tau = taus[ii],
                        DB_Name = names[ii])
             )
 end
-=#
+
 ###########################################################################

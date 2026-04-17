@@ -14,7 +14,8 @@ plot(Plot([plots...], merge(lout_general,lout_effic)))
 
 # frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
 
-dir = "./results/manuscript/GaP/2.5-THz/"
+dir = "./results/manuscript/GaAs/2.0-THz/"
+
 files = readdir(dir)
 plotsEffic = []
 plotsField = []
@@ -31,6 +32,10 @@ zvals = read(h5open(dir*"$(files[1])")["zsave"])
 idxEnt = findnearest(zvals, 0)
 cry_length = read(h5open(dir*"$(files[1])")["inp/z_end"])
 idxExit = findnearest(zvals, cry_length*1e3)
+ 
+# INSERT CRYSTAL LENGTH (in mm units) WHERE YOU WOULD LIKE TO CHECK THE PROPERTIES
+# z0 = 3.42
+# idxExit = findnearest(zvals, z0*1e-3)
 
 for nn in 1:length(files)
     
