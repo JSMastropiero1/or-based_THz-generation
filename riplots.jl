@@ -28,7 +28,7 @@ wavelengths_op = 0.5e-6:0.005e-6:15e-6
 
 cry_dict = Dict(0=>"LN", 2=>"ZnTe", 3=>"GaP", 4=>"GaAs", 7=>"ZnSe")
 
-crystals = [2]
+crystals = [4]
 
 ngp(λ_pump, 300, crystals[1])
 ngp(λ_pump/2, 300, crystals[1])
@@ -36,8 +36,6 @@ ngp(λ_pump/2, 300, crystals[1])
 plotsTHz = []
 plotsOp = []
 plotsAbs = []
-
-
 
 for cry in crystals
     nTHz = nTHzo.(2*pi.*frequencies, T, cry)
@@ -50,23 +48,15 @@ for cry in crystals
     push!(plotsOp, scatter(x = wavelengths_op * 1e6, y = nOp, name= "$(cry_dict[cry]) Optical Ref. Index"))
     push!(plotsOp, scatter(x = wavelengths_op * 1e6, y = nGr, name= "$(cry_dict[cry]) Group Index"))
     #
-    absorptionTHz = aTHzo(2*pi.*frequencies, T, cry)
-    push!(plotsAbs, scatter(x = frequencies .* 1e-12, y = absorptionTHz*1e2, name = "($cry_dict[cry]) Absoption"))
+    absorptionTHz = @. 4 * pi * frequencies / 3e8 * abs( imag( sqrt( complex( er(2*pi.*frequencies, T, cry) ) ) ) )
+    absorptionTHz[absorptionTHz .> 1e4] .= 1e4
+    push!(plotsAbs, scatter(x = frequencies .* 1e-12, y = absorptionTHz*1e-2, name = "$(cry_dict[cry]) Absoption"))
     
 end
 
 
-display(plot([plotsAbs...], Layout(xaxis_title = "Frequency (THz)",
-                                   yaxis_title = "Absorption Coefficient (cm-1)")
-             )
-        )
+# display(plot([plotsAbs...], merge(lout_general,Layout(xaxis_title = "Frequency (THz)",yaxis_title = "Absorption Coefficient (cm-1)")))) 
 
-display(plot([plotsTHz...], Layout(xaxis_title= "Frequency (THz)",
-                                   yaxis= attr(title = "Refractive Index")
-                                   )
-             )
-        )
+display(plot([plotsTHz...], merge(lout_general,Layout(xaxis_title= "Frequency (THz)",yaxis= attr(title = "Refractive Index") ) ) ) ) 
 
-display(plot([plotsOp...], Layout(xaxis_title= "Wavelength (μm)", yaxis_title="Refractive Index") ) )
-
-# plot([Plot([plotsTHz...]) ; Plot([plotsOp...])])
+# display(plot([plotsOp...], merge(lout_general, Layout(xaxis_title= "Wavelength (μm)", yaxis_title="Refractive 

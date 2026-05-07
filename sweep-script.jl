@@ -1,4 +1,3 @@
-
 # Sweep for τ variable
 using Printf
 
@@ -127,7 +126,7 @@ end
 =#
 ############################################################################
 
-working_dir = "./results/manuscript/GaAs/beating_2.0-THz/"
+working_dir = "./results/manuscript/GaP/2.0-THz/"
 
 inputs = userInputs()
 
@@ -135,13 +134,16 @@ inputs = userInputs()
 T = inputs.T
 crystal = inputs.cry
 τ = inputs.tau
+Λ_gap = domainPeriod(2e12, λ_pump, T, crystal)
 
-# taus_long = (200:100:600) .* 1e-15
-# taus_short = (50:10:150) .* 1e-15
-# taus = Float64[]
-taus = [5e-12, 10e-12, 20e-12, 30e-12, 40e-12, 50e-12]
-# intensities = [1, 2, 3, 4, 5, 6] .* 1e13
-#=
+taus_long = (200:100:600) .* 1e-15
+taus_short = (50:10:150) .* 1e-15
+taus = Float64[]
+# chirped_taus = (1:1:15) .* 1e-12
+# intensities = [1, 5, 10, 15, 20, 25] .* 1e13
+
+# numberPulses = (2:1:15)
+
 for ii in eachindex(taus_short)
     push!(taus, taus_short[ii])
 end
@@ -149,11 +151,12 @@ end
 for ii in eachindex(taus_long)
     push!(taus, taus_long[ii])
 end
-=#
+
 names = []
 
 for ii in eachindex(taus)
-    push!(names, working_dir*(@sprintf("%3i ps", taus[ii]*1e12 ) ) )
+    push!(names, working_dir*(@sprintf("%3i fs", taus[ii]*1e15 ) ) )
+    # push!(names, working_dir*(@sprintf("%2i GW ÷ cm^2", intensities[ii]*1e-13 ) ) )
 end
 
 
@@ -163,7 +166,29 @@ ngp(λ_pump/2, T, crystal)
 
 @threads for ii in eachindex(taus)
     runcalc(userInputs(tau = taus[ii],
+                       period_length = Λ_gap,
+                       z_end = Λ_gap * 25,
                        DB_Name = names[ii])
+            )
+end
+
+working_dir = "./results/manuscript/GaAs/2.0-THz/"
+crystal = 4
+Λ_gaas = domainPeriod(2e12, λ_pump, T, crystal)
+
+names = []
+for ii in eachindex(taus)
+    push!(names, working_dir*(@sprintf("%3i fs", taus[ii]*1e15 ) ) )
+end
+
+
+@threads for jj in eachindex(taus)
+    runcalc(userInputs(tau = taus[ii],
+                       period_length = Λ_gaas,
+                       z_end =  Λ_gaas * 25,
+                       DB_Name = names[jj],
+                       cry = crystal,
+                       MPAorder = 3)
             )
 end
 

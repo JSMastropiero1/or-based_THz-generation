@@ -1,4 +1,3 @@
-
 using Symbolics
 using FFTW
 using DSP
@@ -31,7 +30,7 @@ function runcalc(inputs::userInputs = userInputs())
   zsave = 0:saveInterval:z_vegso
   omega0 = 2 * pi * c / lambda0
   MPAorder = inputs.MPAorder
-  #beta = betaN(cry,MPAorder)
+  βn = betaN(cry,MPAorder)
 
   elochirp = 0 * 1 * z_vegso / 2
 
@@ -111,8 +110,10 @@ function runcalc(inputs::userInputs = userInputs())
   end
   
   n_omega = neo.(lambda, T, cry)
-  k_OMEGA = real.(omega .* nTHzo.(omega, T, cry) ./ c)
-  k_OMEGA0 = real.(omega .* nTHzo(2 * pi * nu0, T, cry) ./ c)
+    k_OMEGA = real.(omega .* nTHzo.(omega, T, cry) ./ c)
+    k_OMEGA[1] = k_OMEGA[2]
+    k_OMEGA0 = real.(omega .* nTHzo(2 * pi * nu0, T, cry) ./ c)
+    k_OMEGA0[1] = k_OMEGA0[2]
     
   ddk_omega = -ngp0 .^ 2 / omega0 / c / np0 * tan(gamma)^2
   k_omega = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- omega0) .^ 2 / 2 .* ddk_omega))
@@ -135,8 +136,12 @@ function runcalc(inputs::userInputs = userInputs())
       I0 = I0*sqrt(inputs.tau^4+(4*log(2)*GDD)^2)/inputs.tau^2
     end
     A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
-    alpha = 1/(2*GDD+inputs.tau^4/(8*log(2)^2*GDD))
-    GD = 2*pi*inputs.multipulse_frequence/2/alpha
+      alpha = 1/(2*GDD+inputs.tau^4/(8*log(2)^2*GDD))
+      if inputs.multipulse_frequence != 0
+          GD = 2*pi*inputs.multipulse_frequence/2/alpha
+      else
+          GD = 2*pi*nu0/2/alpha
+      end
     Aot = A0t * exp.(-2 * log(2) * t .^ 2 / tau^2) .* exp.(1im * omega0 * t)/2    
     Aop = fft(Aot) .* exp.(1 * 1im * GD / 2 * (omega .- omega0) + 1 * 1im * GDD / 2 * (omega .- omega0) .^ 2) * dt / 2 / pi .+
     fft(Aot) .* exp.(-1im*GD/2 .* (omega .- omega0) + 1im*GDD/2 .* (omega .- omega0) .^ 2) * dt / 2 / pi
@@ -280,7 +285,7 @@ function runcalc(inputs::userInputs = userInputs())
     RTC = runTimeConstants(gamma=gamma, khi_eff=khi_eff, deff=deffTHz(cry), n2=n2,
     omega=omega,
     omega0=omega0, domega=domega, k_omega=k_omega,
-    k_OMEGA=k_OMEGA, k_omegaSH=k_omegaSH, dnu=dnu, pumpRefInd=np0, NN=N, dt=dt, betaN=0)
+                           k_OMEGA=k_OMEGA, k_omegaSH=k_omegaSH, dnu=dnu, pumpRefInd=np0, NN=N, dt=dt, betaN= βn)
 
   misc = miscInput(NC=natConsts, IN=inputs, RTC=RTC)
   NcArray = zeros(length(z))
@@ -290,11 +295,10 @@ function runcalc(inputs::userInputs = userInputs())
 
   for ii in eachindex(z)[2:end]
     #RTC.khi_eff = khiarray[ii]
-    #misc.RTC = RTC
-    A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
-    effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
-    NcArray[ii] = 0
-    # println("Step $(ii) \t ATHz = $(sum(abs.(ATHz))) \t Aop = $(sum(abs.(Aop)))")
+      #misc.RTC = RTC
+      A_komp = RK4_M(diffegy_conv, dz, z[ii], khiarray[ii], A_komp, misc)
+      effic[ii] = sum(abs.(A_komp.ATHz) .^ 2 .* FI) / pF
+      NcArray[ii] = A_komp.Nc
     # if zsave[saveCounter] == z[ii-1] || ii == length(z)
     if (saveCounter <= length(zsave) && (zsave[saveCounter]- z[ii-1])/z[ii-1] < epsilon) || ii == length(z)
     # if (saveCounter <= length(zsave) && zsave[saveCounter] == z[ii-1]) || ii == length(z)

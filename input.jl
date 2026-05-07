@@ -18,29 +18,29 @@ end =#
 
 @kwdef struct userInputs
   lambda0::Float64 = 1.8e-6
-  tau::Float64 = 10e-12
+  tau::Float64 = 140e-15
   chirped::Float64 = 1e-15 # 550e-15
-  multipulse_technique::Int = 5 # 0 - no; 1 - chirp and delay; 2 - pulse sequence; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape); 5 - Beating with two or more Quasi-CW lines
+  multipulse_technique::Int = 0 # 0 - no; 1 - chirp and delay; 2 - pulse burst; 3 - GT-interferometer; 4 - pulse seq with gaussian distr (value of chirped is the fwhm of shape); 5 - Beating with two or more Quasi-CW lines
   GT_second:: Int = 0 # 0 - one GT, 1 - two GT
   GT_second_time_delay::Float64 = 2 # if GT_second_time_delay>=1, it means that the second GT's length is GT_second_time_delay times longer then the first one
   GT_time_delay::Float64 = 0 # if this number is zero, the program calculates it from nu0
-  multipulse_number::Int = 2 # taken into account only in the case of mptechnique = 2 & mptechnique = 5
-  multipulse_frequence::Float64 = 0 # also taken into account if mptechnique = 5
+  multipulse_number::Int = 2 # for mptechnique = 2 it's the number of pulses & for  mptechnique = 5 it's the number of lines/freqs used for beating
+  multipulse_frequence::Float64 = 2e12 # also taken into account if mptechnique = 5 -- if 0 - then it uses the nu0 frequency as input.
   periodic_poled::Int = 1 # 0 - no; 1 - yes 
-  period_length ::Float64 = 0.0009512872237325666 # if period_length = 0, the program calculates the period length from nu0
+  period_length ::Float64 = 0.0006201417778145352 # if period_length = 0, the program calculates the period length from nu0
   TPFP:: Int = 0 #1 - yes 0 - no
   I0::Float64 = 1e13 # 4e13/3 # 100e13*100/18.285
-  Intcorrection::Int = 1 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity  -- It is also used for beating scaling.
+  Intcorrection::Int = 0 #0 - I0 is the FL intensity; 1 - I0 is the chirped intensity  -- It is also used for beating scaling.
   IntGTcorrection::Int = 0 #1 - I0 is the intensity of the highest peak ; 0 - I0 is the intensity of the one-pulse
   dz::Float64 = 5e-6 # 5e-6
   nu0::Float64 = 2e12 #80 um -> 0.7 THz ->700nm
-  z_end::Float64 = 0.0009512872237325666*20 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
-  DB_Name::String = "./results/gaas_beating"
+  z_end::Float64 = 0.0006201417778145352*25 # 0.0024015459737102476*6 #1.9e-3#3.7e-3#5.2e-3#7.378e-4*7 #0.165 -> 6.9942e-4 # 0.4 THz ->288.2 um
+  DB_Name::String = "./results/manuscript/GaP/2.0-THz/file"
   DifferentialEquationSum::Int = 0
-  cry::Int = 4 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
+  cry::Int = 3 # 0=LN, 2=ZnTe, 3=GaP, 4=GaAs, 7=ZnSe
   T::Float64 = 300
   N::Int= 8e4
-  MPAorder::Int = 3
+  MPAorder::Int = 4
 end
 
 

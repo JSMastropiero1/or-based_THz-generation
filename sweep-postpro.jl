@@ -34,11 +34,12 @@ cry_length = read(h5open(dir*"$(files[1])")["inp/z_end"])
 idxExit = findnearest(zvals, cry_length*1e3)
  
 # INSERT CRYSTAL LENGTH (in mm units) WHERE YOU WOULD LIKE TO CHECK THE PROPERTIES
-# z0 = 3.42
+# z0 = 6.19
 # idxExit = findnearest(zvals, z0*1e-3)
 
 for nn in 1:length(files)
-    
+
+    # println(files[nn])
     push!(plotsEffic, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
                               y = read(h5open(dir*"$(files[nn])")["effic"]) .* 100,
                               name= files[nn],

@@ -145,7 +145,7 @@ end
 
 function nTHzo(omega, T, cry, Nc=0)
   if cry == 4 # GaAs
-    nTHz = real.(sqrt.(er(omega, T, cry)))
+    nTHz = @. real( sqrt( complex( er(omega, T, cry, Nc) ) ) )
   elseif cry == 3 # GaP
     nTHz = real.(sqrt.(complex.(er(omega, T, cry, Nc))))
   elseif cry == 0 #Buzády 2020 => 300 K
@@ -240,45 +240,51 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   NN = misc.RTC.NN
 
 
-  At = ifft(Aop .* 2 * pi * misc.RTC.dnu * NN)
-  It = misc.NC.e0 / 2 * misc.NC.c0 * misc.RTC.pumpRefInd * abs.(ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) * 2 * pi * misc.RTC.dnu * NN)) .^ 2
-    # println("At = $(sum(abs.(At))) \t It = $(sum(abs.(It)))")
+  At = ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) .* 2 * pi * misc.RTC.dnu * NN)
+  It = misc.NC.e0 / 2 * misc.NC.c0 * misc.RTC.pumpRefInd .* abs.(ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) * 2 * pi * misc.RTC.dnu * NN)) .^ 2
+
             
   Nt = misc.RTC.betaN .* cumsum(It .^ misc.IN.MPAorder) .* misc.RTC.dt / misc.IN.MPAorder / misc.NC.hv / misc.RTC.omega0
-    # println("Nt = $(sum(abs.(Nt)))")
 
-  ITHzt = abs.(ifft(ATHz .* exp.(-1im * kdz))) .^ 2
-  ITHzt ./= maximum(ITHzt)
-  THzint = sum(ITHzt)
-    # println("THzint = $(sum(abs.(THzint)))")
-    
+    ITHzt = abs.(ifft(ATHz .* exp.(-1im * kdz))) .^ 2
 
-  THzint > 0 ? Neff = sum(Nt .* ITHzt) ./ THzint : Neff = 0
+    if maximum(ITHzt) > 0
+        ITHzt ./= maximum(ITHzt)
+    end
 
-  dkdz = real.(misc.RTC.omega .* nTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)) / misc.NC.c0
+    # maximum(ITHzt) > 0 && ITHzt ./= maximum(ITHzt) # in theory this is the same as the above if statement
+
+    THzint = sum(ITHzt)
+
+    THzint > 0 ? Neff = sum(Nt .* ITHzt) ./ THzint : Neff = 0
+
+
+    dkdz = real.(misc.RTC.omega .* nTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)) / misc.NC.c0
+    dkdz[1] = dkdz[2] # To avoid NaN -- The free carrier term in the dielectric constant er() function diverges for ω = 0
     # println("dkdz = $(sum(abs.(dkdz)))")
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
     # println("n2pm = $(sum(abs.(n2pm)))")
 
   mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .*
-      abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN
-    # println("mpaPump = $(sum(abs.(mpaPump)))")
+      abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) .* exp.(1im .* misc.RTC.k_omega .* z) / misc.RTC.dnu / 2 / pi / NN
 
-  thzAbsorption = abs.(aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry))
-        # println("thzAbsorption = $(sum(abs.(thzAbsorption)))")
+  # thzAbsorption = abs.(aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry))
+    
 
-  # thzAbsorption = 2 * misc.RTC.omega / misc.NC.c0 .* imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)))) #
+    thzAbsorption = @. 2 * misc.RTC.omega / misc.NC.c0 .* abs( imag.(sqrt.(complex.(er(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)))) )#
+    thzAbsorption[1] = thzAbsorption[2]
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
 
+    
   #t1 = begin
   temp11 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), (Aop .* exp.(-1im * misc.RTC.k_omega .* z)))
   temp11 = ( temp11[NN:end] .* exp.(1im .* kdz) .* (-1im .* khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ dkdz) .* misc.RTC.domega
-             -1 .* thzAbsorption / 2 .* ATHz )
+             -1 .*  thzAbsorption / 2 .* ATHz )
   temp11[1] = 0
   #  return temp11
   #end
-        # println("temp11 = $(sum(abs.(temp11)))")
+
 
   #t2 = begin
   temp21 = conv(reverse(conj(ATHz) .* exp.(1im .* kdz)), Aop .* exp.(-1im .* misc.RTC.k_omega .* z))
@@ -287,7 +293,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   temp22 = temp22[1:NN] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp20 = -mpaPump - n2pm - 1im * khi .* misc.RTC.omega .^ 2 / 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* (temp21 + temp22) .* misc.RTC.domega #=-n2pm -mpaPump=#
   temp20[1] = 0
-        # println("temp20 = $(sum(abs.(temp20)))\n\n")
+
   #= temp23 = conv(reverse(conj(Aop) .* exp.(1im .* misc.RTC.k_omega .* z)), ASH .* exp.(-1im .* misc.RTC.k_omegaSH .* z)) .* misc.RTC.domega
   temp23 = -1 ./ cos(misc.RTC.gamma) .* 1im .* misc.RTC.deff .* misc.RTC.omega .^ 2 / misc.NC.c0^2 ./ misc.RTC.k_omega .* temp23[NN:end] .* exp.(1im .* misc.RTC.k_omega .* z)
   temp24 = temp20 + temp23
@@ -301,8 +307,9 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
     temp31[1] = 0
     return temp31
   end =#
-  #wait.([t1, t2])
-  return differentialEqInputs(ATHz=temp11, Aop=temp20, Nc=sum(Nt), cumulativePhase=dkdz)
+    #wait.([t1, t2])
+
+  return differentialEqInputs(ATHz=temp11, Aop=temp20, cumulativePhase=dkdz, Nc=maximum(real.(Nt)))
 end
 
 #for semiconductor
@@ -317,7 +324,8 @@ function diffegy_conv(z, A_kompozit::COdifferentialEqInputs, khi, misc::miscInpu
 
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
 
-  thzAbsorption = abs.(aTHzo(misc.RTC.omega, 300, misc.IN.cry))
+    # thzAbsorption = abs.(aTHzo(misc.RTC.omega, 300, misc.IN.cry))
+    thzAbsorption = @. 2*misc.
   thzAbsorption[thzAbsorption.>1e4] .= 1e4
 
   #t1 = begin
@@ -400,7 +408,7 @@ function RK4_M(f::Function, step::Float64, T::Float64, khi::Float64, Y::differen
   k3 = f(T + step / 2, Y + k2 * step / 2, khi, misc)
   k4 = f(T + step, Y + k3 * step, khi, misc)
   Y += 1 / 6 * (k1 + 2 * k2 + 2 * k3 + k4) * step
-  return differentialEqInputs(Aop=Y.Aop, ATHz=Y.ATHz, cumulativePhase=Y.cumulativePhase, Nc=0)
+  return differentialEqInputs(Aop=Y.Aop, ATHz=Y.ATHz, cumulativePhase=Y.cumulativePhase, Nc= Y.Nc)
 end
 
 
@@ -445,7 +453,7 @@ function deff(cry)
 end
 
 function aTHzo(omega, T, cry, NNc = 0)
-  if cry == 4
+  if cry == 4 # GaAs
     alpha = 2 .* omega / 3e8 .* imag(sqrt.(er(omega, T, cry)))
   elseif cry == 3
       alpha = 2 .* omega / 3e8 .* imag.(sqrt.(complex.(er(omega, T, cry, NNc))))
@@ -486,16 +494,35 @@ function aTHzo(omega, T, cry, NNc = 0)
 end
 
 function er(omega, T, cry, Nc=0)
-  nu = omega / 2 / pi / 3e8 * 0.01
+  # nu = omega / 2 / pi / 3e8 * 0.01
   if cry == 4 #GaAs
     if T == 300 #ord
-      e_inf = 11
-      nu_L = 292.1
-      nu_T = 268.7
-      G = 2.4
-      nu = omega / 2 / pi / 3e8 * 1e-2
+        # e_inf = 11
+      # nu_L = 292.1
+      # nu_T = 268.7
+        # G = 2.4
+        # er_ = e_inf * (1 .+ (nu_L^2 .- nu_T^2) ./ (nu_T^2 .- nu .^ 2 .+ 1im * G * nu))   -op2 ./ (omega .^ 2 + 1im * omega / tsc)
+        
+        # Model from W. J. Moore and R. T. Holm, 1996, "Infrared dielectric constant of gallium arsenide".
+        ϵ0 = 12.9
+        ϵ_inf = 10.86
+        ϵ_uv = 4.5
+        ν_TO = 270.0
+        ν_LO = 300.3
+        Γ_ph = 0.8
+        ν_vis = 23000
+        Γ_vis = 1
 
-      er_ = e_inf * (1 .+ (nu_L^2 .- nu_T^2) ./ (nu_T^2 .- nu .^ 2 .+ 1im * G * nu))
+        nu = omega / 2 / pi / 3e8 * 1e-2
+        tsc = 100e-15
+        meff = 0.067 * 9.109e-31
+        q = 1.602e-19
+        e0 = 8.8541878e-12
+
+        op2 = q^2 * Nc / e0 / meff
+
+        er_ = @. ( ϵ_uv + ν_TO^2 * (ϵ0 - ϵ_inf) / (ν_TO^2 - nu^2 + 2im*nu*Γ_ph) + ν_vis^2 * (ϵ_inf - ϵ_uv) / (ν_vis^2 - nu^2 + 2im*nu*Γ_vis)
+                   - op2 ./ (omega .^ 2 + 1im * omega / tsc) )
     end
 
   elseif cry == 3 # GaP
@@ -506,8 +533,10 @@ function er(omega, T, cry, Nc=0)
 
     op2 = q^2 * Nc / e0 / meff
 
-    er_ = @. 9.09 + 2.06 * 363.4^2 ./ (363.4^2 - omega .^ 2 * 0.01^2 / (2 * pi * 3e8)^2 - 2 * 1im * 0.55 * omega * 0.01 / (2 * pi * 3e8))
-    -op2 ./ (omega .^ 2 + 1im * omega / tsc)
+      er_ = @. (
+      9.09 + 2.06 * 363.4^2 ./ (363.4^2 - omega .^ 2 * 0.01^2 / (2 * pi * 3e8)^2 - 2 * 1im * 0.55 * omega * 0.01 / (2 * pi * 3e8))
+          -op2 ./ (omega .^ 2 + 1im * omega / tsc)
+      )
 
   elseif cry == 2 # ZnTe
       ϵ_el = 7.44 # from paper "Measurements of the THz absorption and dispersion of ZnTe and their relevance to the electro-optic detection of...
@@ -605,10 +634,27 @@ function betaN(cry::Int, order::Int)
     elseif order == 5
       return 1.14e-57
     elseif order == 6
-      return 3.5e-73
+        return 3.5e-73
+    else
+        return 0.
     end
+  elseif cry == 4 # GaAs -- from Hulburt et. al. 2007  "Multiphoton absorption and nonlinear refraction of GaAs in the mid-infrared"
+      if order == 2
+          return 3e-11 # 3e-11 at a wavelegth of 1.7um  -- 26e-11 at 1.06 um
+      elseif order == 3
+          return 35e-26
+      elseif order == 4
+          return 47e-42
+      elseif order == 5
+          return 64e-57
+      elseif order == 6
+          return 86e-73
+      else
+          return 0.
+              end
   else
-    error("BetaN could not return any value")
+      # error("BetaN could not return any value")
+      return 0.
   end
 
 end
