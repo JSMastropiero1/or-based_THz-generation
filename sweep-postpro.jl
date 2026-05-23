@@ -1,8 +1,7 @@
-using PlotlyJS, Colors
+using PlotlyJS, Colors, Printf
 
 include("reader.jl")
 include("fuggvenyek.jl")
-
 #=
 files = readdir("test_dir");
 plots = []
@@ -12,16 +11,14 @@ end
 plot(Plot([plots...], merge(lout_general,lout_effic)))
 =#
 
-# frequencies = [0.35e12, 0.5e12, 1e12, 1.5e12, 2e12, 3e12]
-
-dir = "./results/manuscript/GaAs/2.0-THz/"
+dir = "./results/manuscript/GaAs/2.0-THz/gaussian-tl/"
 
 files = readdir(dir)
 plotsEffic = []
+plotsNc = []
 plotsField = []
 plotsSpect = [] 
-plotsPumpEnt = []
-plotsPumpExit = []
+plotsPump = []
 plotsPumpSpect = []
 
 
@@ -33,12 +30,16 @@ idxEnt = findnearest(zvals, 0)
 cry_length = read(h5open(dir*"$(files[1])")["inp/z_end"])
 idxExit = findnearest(zvals, cry_length*1e3)
  
-# INSERT CRYSTAL LENGTH (in mm units) WHERE YOU WOULD LIKE TO CHECK THE PROPERTIES
-# z0 = 6.19
-# idxExit = findnearest(zvals, z0*1e-3)
+# INSERT CRYSTAL LENGTH (units: mm) WHERE YOU WOULD LIKE TO CHECK THE PROPERTIES
+z0 = [0, 6.75]# (0:1:10)
+
+idxPositions = []
+
+for nn in 1:length(z0)
+    push!(idxPositions, findnearest(zvals, z0[nn]*1e-3))
+end
 
 for nn in 1:length(files)
-
     # println(files[nn])
     push!(plotsEffic, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
                               y = read(h5open(dir*"$(files[nn])")["effic"]) .* 100,
@@ -47,65 +48,68 @@ for nn in 1:length(files)
                                   attr(color = RGB(pcolors[nn]...) )
                               )
           )
-
-    push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
-                              y=read(h5open(dir*"$(files[nn])")["$(idxExit)/ETHz"]) .* 1e-5,
-                              name=files[nn],
-                              line =
-                                  attr(color = RGB(pcolors[nn]...) )
-                              )
-          )
-
-    push!(plotsSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
-                              y= read(h5open(dir*"$(files[nn])")["$(idxExit)/ATHz"]),
-                              name=files[nn],
-                              line =
-                                  attr(color = RGB(pcolors[nn]...) )
-                              )
-          )
-
-    push!(plotsPumpEnt, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
-                                y= read(h5open(dir*"$(files[nn])")["$(idxEnt)/Eop"]) .* 1e-13,
-                                name=files[nn],
-                                line =
-                                    attr(color = RGB(pcolors[nn]...) )
-                                )
- 
-          )
     
-    push!(plotsPumpExit, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
-                                 y= read(h5open(dir*"$(files[nn])")["$(idxExit)/Eop"]) .* 1e-13,
-                                 name=files[nn],
-                                 line =
-                                     attr(color = RGB(pcolors[nn]...) )
-                                 )
+    push!(plotsNc, scatter(x = read(h5open(dir*"$(files[nn])")["z"]) .* 1e3,
+                           y = read(h5open(dir*"$(files[nn])")["Nc"]),
+                           name= files[nn],
+                           line =
+                               attr(color = RGB(pcolors[nn]...) )
+                           )
           )
-    
-    push!(plotsPumpSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
-                                  y= read(h5open(dir*"$(files[nn])")["$(idxExit)/Aop"]),
-                                  name=files[nn],
-                                  line =
-                                      attr(color = RGB(pcolors[nn]...) )
-                                  )
-    )
- 
+        for kk in 1:length(idxPositions)
+
+            push!(plotsField, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
+                                      y=read(h5open(dir*"$(files[nn])")["$(idxPositions[kk])/ETHz"]) .* 1e-5,
+                                      name=files[nn]*@sprintf(" -- z = %.1f mm", z0[kk]),
+                                      line =
+                                          attr(color = RGB(pcolors[nn]...) )
+                                      )
+                  )
+
+            push!(plotsSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                                      y= read(h5open(dir*"$(files[nn])")["$(idxPositions[kk])/ATHz"]),
+                                      name=files[nn]*@sprintf(" -- z = %.1f mm", z0[kk]),
+                                      line =
+                                          attr(color = RGB(pcolors[nn]...) )
+                                      )
+                  )
+
+            
+            push!(plotsPump, scatter(x = read(h5open(dir*"$(files[nn])")["t"]) .* 1e12,
+                                     y= read(h5open(dir*"$(files[nn])")["$(idxPositions[kk])/Eop"]) .* 1e-13,
+                                     name=files[nn]*@sprintf(" -- z = %.1f mm", z0[kk]),
+                                     line =
+                                         attr(color = RGB(pcolors[nn]...) )
+                                     )
+                  )
+            
+            push!(plotsPumpSpect, scatter(x = read(h5open(dir*"$(files[nn])")["nu"]) .* 1e-12,
+                                          y= read(h5open(dir*"$(files[nn])")["$(idxPositions[kk])/Aop"]),
+                                          name=files[nn]*@sprintf(" -- z = %.1f mm", z0[kk]),
+                                          line =
+                                              attr(color = RGB(pcolors[nn]...) )
+                                          )
+                  )
+            
+    end
 end
 
-
 # PLOTS 
-display(plot(Plot([plotsEffic...], merge(lout_general, lout_effic))))
+display(plot(Plot([plotsEffic...], merge(lout_general, lout_effic ))))
+
+# display(plot(Plot([plotsNc...], merge(lout_general, lout_freecarr))))
 
 display(plot(Plot([plotsField...], merge(lout_general, lout_thz))))
 
 display(plot(Plot([plotsSpect...], merge(lout_general, lout_spectr))))
 
-display(plot(Plot([plotsPumpEnt...], merge(lout_general, lout_pmp))))
-
-display(plot(Plot([plotsPumpExit...], merge(lout_general, lout_pmp)))) 
+display(plot(Plot([plotsPump...], merge(lout_general, lout_pmp))))
 
 display(plot(Plot([plotsPumpSpect...], merge(lout_general, lout_spectr))))
 
 ##############################################################################################################
+
+
 #=
 dir = "./results/manuscript/ZnTe/1.0-THz/"
 files = readdir(dir)
@@ -200,28 +204,43 @@ display(plot(Plot([plotsPumpSpect...], merge(lout_general, lout_spectr))))
 # TO PLOT ETALONS THICKNESSES AS A FUNCTION OF THE THZ FREQUENCIES
 #=
 
-frequencies = (0.1e12:1e10:7.5e12)
+using PlotlyJS
 
-etalonThicknesses = 3e8 /2 ./ frequencies
+include("fuggvenyek.jl")
+include("typedefs.jl")
+include("input.jl")
+include("datafuncs.jl")
 
-λ_pump = 1.7e-6
+inputs = userInputs()
+
+λ_pump = inputs.lambda0
+N = inputs.N
+T = inputs.T
+
+
+dfreq = 3e8/λ_pump * 2.2 / N
+
+frequencies = (0:N-1) .* dfreq
+
+wavelengths = 3e8 ./ frequencies
 
 cry_dict = Dict(0=>"LN", 2=>"ZnTe", 3=>"GaP", 4=>"GaAs", 7=>"ZnSe")
 
-crystals = [2, 3, 4]
+crystals = [3, 4]
 
-plots_domainPeriod = []
+ngp(λ_pump, 300, crystals[1])
+ngp(λ_pump/2, 300, crystals[1])
 
+plotsDP = []
 
 for cry in crystals
-    domainPeriods = domainPeriod.(frequencies, λ_pump, 300, cry) .* 1e3
-    push!(plots_domainPeriod, scatter(x = frequencies .* 1e-12, y = domainPeriods, name= "$(cry_dict[cry])", yaxis= "y1"))
+    Λ = domainPeriod.(frequencies, λ_pump, T, cry)
+    push!(plotsDP, scatter(x = frequencies .* 1e-12, y = Λ .* 1e3, name= "$(cry_dict[cry])", yaxis = "y1"))
 end
 
-display(plot([plots_domainPeriod...],
-             Layout(xaxis_title= "Frequency (THz)",
-                    yaxis_title = "Domain Period (mm)")))
+display(plot([plotsDP...], merge(lout_general, Layout(xaxis_title= "Frequency (THz)", yaxis = attr(title = "Domain period (mm)")))))
 =#
+
 #=
 # Define traces
 trace1 = scatter(

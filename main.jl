@@ -30,7 +30,7 @@ function runcalc(inputs::userInputs = userInputs())
   zsave = 0:saveInterval:z_vegso
   omega0 = 2 * pi * c / lambda0
   MPAorder = inputs.MPAorder
-  βn = betaN(cry,MPAorder)
+  inputs.model_MPA == 1 ? βn = betaN(cry,MPAorder) : βn = 0
 
   elochirp = 0 * 1 * z_vegso / 2
 
@@ -116,7 +116,8 @@ function runcalc(inputs::userInputs = userInputs())
     k_OMEGA0[1] = k_OMEGA0[2]
     
   ddk_omega = -ngp0 .^ 2 / omega0 / c / np0 * tan(gamma)^2
-  k_omega = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- omega0) .^ 2 / 2 .* ddk_omega))
+  inputs.model_GVD == 1 ? k_omega = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- omega0) .^ 2 / 2 .* ddk_omega)) : k_omega = @. (
+    neo(lambda0, T, cry) * omega0 / c .+ ngp0/c .* (omega .- omega0))
   ddk_omegaSH = -ngpSH .^ 2 / omega0 / 2 / c / npSH * tan(gamma)^2
   k_omegaSH = real(1 / cos(gamma) .* (omega .* n_omega / c + 1 * (omega .- 2 * omega0) .^ 2 / 2 .* ddk_omegaSH))
   k_omega0 = real.(1 ./ cos(gamma) .* (omega .* ngp0 / c))
@@ -232,10 +233,12 @@ function runcalc(inputs::userInputs = userInputs())
       Aot = 0.5*A0t*exp.(-2*log(2)*t.^2 ./ inputs.chirped^2) .* exp.(1im *(omega0-pi*inputs.multipulse_frequence) .* t) .+ 
             0.5*A0t*exp.(-2*log(2)*t.^2 ./ inputs.chirped^2) .* exp.(1im *(omega0+pi*inputs.multipulse_frequence) .* t)
       Aop = fft(Aot) .* exp.(1im * (k_omega - k_omega0) * elochirp) * dt / 2 / pi
+
   elseif inputs.multipulse_technique == 5 # Beating two Quasi-CW lines
       Aot = zeros(size(t))
       A0t = sqrt(2 * I0 / neo(lambda0, T, cry) / e0 / c)
       δω::Float64 = 0
+      
       if inputs.multipulse_frequence == 0
           δω = 2*pi*nu0
       else
@@ -280,7 +283,7 @@ function runcalc(inputs::userInputs = userInputs())
 
   effic = zeros(size(z))
   efficSH = zeros(size(effic))
-  n2 = n2value(cry)
+  inputs.model_SPM == 1 ? n2 = n2value(cry) : n2 = 0
     
     RTC = runTimeConstants(gamma=gamma, khi_eff=khi_eff, deff=deffTHz(cry), n2=n2,
     omega=omega,

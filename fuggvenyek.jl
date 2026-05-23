@@ -240,7 +240,7 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
   NN = misc.RTC.NN
 
 
-  At = ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) .* 2 * pi * misc.RTC.dnu * NN)
+  At = ifft(Aop .* 2 * pi * misc.RTC.dnu * NN) # ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) .* 2 * pi * misc.RTC.dnu * NN)
   It = misc.NC.e0 / 2 * misc.NC.c0 * misc.RTC.pumpRefInd .* abs.(ifft(Aop .* exp.(-1im * (misc.RTC.k_omega) * z) * 2 * pi * misc.RTC.dnu * NN)) .^ 2
 
             
@@ -258,16 +258,17 @@ function diffegy_conv(z, A_kompozit::differentialEqInputs, khi, misc::miscInput)
 
     THzint > 0 ? Neff = sum(Nt .* ITHzt) ./ THzint : Neff = 0
 
+    # model_FCA == 1 ? Neff = Neff : Neff = 0
 
     dkdz = real.(misc.RTC.omega .* nTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry, Neff)) / misc.NC.c0
     dkdz[1] = dkdz[2] # To avoid NaN -- The free carrier term in the dielectric constant er() function diverges for ω = 0
     # println("dkdz = $(sum(abs.(dkdz)))")
-
+    
   n2pm = fft(1im * misc.NC.e0 * misc.RTC.omega0 * misc.RTC.pumpRefInd * misc.RTC.n2 / 2 * abs.(At) .^ 2 .* At) / misc.RTC.dnu / 2 / pi / NN
     # println("n2pm = $(sum(abs.(n2pm)))")
 
   mpaPump = fft(misc.RTC.betaN / 2^misc.IN.MPAorder * (misc.NC.e0 * misc.NC.c0 * misc.RTC.pumpRefInd)^(misc.IN.MPAorder - 1) .*
-      abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) .* exp.(1im .* misc.RTC.k_omega .* z) / misc.RTC.dnu / 2 / pi / NN
+      abs.(At) .^ (2 * misc.IN.MPAorder - 2) .* At) / misc.RTC.dnu / 2 / pi / NN # .* exp.(1im .* misc.RTC.k_omega .* z) (?)
 
   # thzAbsorption = abs.(aTHzo(misc.RTC.omega, misc.IN.T, misc.IN.cry))
     
@@ -446,8 +447,12 @@ end
 function deff(cry)
   if cry == 4 #% GaAs
     deff_ = 2 / sqrt(3) * 80e-12 #2023-08-04
-  elseif cry == 0
-    deff_ = 0
+  elseif cry == 0 # LN
+      deff_ = 168e-12
+  elseif cry == 3 # GaP
+      deff_ = 24.8e-12
+  elseif cry == 2 # ZnTe
+      deff_ = 68.5e-12
   end
   return deff_
 end

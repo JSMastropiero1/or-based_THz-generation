@@ -126,23 +126,17 @@ end
 =#
 ############################################################################
 
-working_dir = "./results/manuscript/GaP/2.0-THz/"
+working_dir = "./results/manuscript/GaAs/2.5-THz/gaussian-tl/"
 
 inputs = userInputs()
 
 λ_pump = inputs.lambda0
 T = inputs.T
 crystal = inputs.cry
-τ = inputs.tau
-Λ_gap = domainPeriod(2e12, λ_pump, T, crystal)
 
-taus_long = (200:100:600) .* 1e-15
-taus_short = (50:10:150) .* 1e-15
+taus_short = (50:10:200) .* 1e-15
+taus_long = [250, 300] .* 1e-15
 taus = Float64[]
-# chirped_taus = (1:1:15) .* 1e-12
-# intensities = [1, 5, 10, 15, 20, 25] .* 1e13
-
-# numberPulses = (2:1:15)
 
 for ii in eachindex(taus_short)
     push!(taus, taus_short[ii])
@@ -152,11 +146,10 @@ for ii in eachindex(taus_long)
     push!(taus, taus_long[ii])
 end
 
-names = []
 
+names = String[]
 for ii in eachindex(taus)
     push!(names, working_dir*(@sprintf("%3i fs", taus[ii]*1e15 ) ) )
-    # push!(names, working_dir*(@sprintf("%2i GW ÷ cm^2", intensities[ii]*1e-13 ) ) )
 end
 
 
@@ -166,30 +159,39 @@ ngp(λ_pump/2, T, crystal)
 
 @threads for ii in eachindex(taus)
     runcalc(userInputs(tau = taus[ii],
-                       period_length = Λ_gap,
-                       z_end = Λ_gap * 25,
                        DB_Name = names[ii])
             )
 end
 
-working_dir = "./results/manuscript/GaAs/2.0-THz/"
-crystal = 4
-Λ_gaas = domainPeriod(2e12, λ_pump, T, crystal)
 
-names = []
-for ii in eachindex(taus)
-    push!(names, working_dir*(@sprintf("%3i fs", taus[ii]*1e15 ) ) )
-end
+####################################################################################################
+######################################## DIFF. MODELS ##############################################
+####################################################################################################
+#=
+working_dir = "./results/manuscript/GaAs/pumpWavelength-3um/"
+
+inputs = userInputs()
+
+λ_pump = inputs.lambda0
+T = inputs.T
+crystal = inputs.cry
+
+names = String[working_dir*"no-MPA, no-SPM, no-nGVD", working_dir*"no-MPA, with-SPM, no-GVD", working_dir*"no-MPA, no-SPM, with-GVD",
+               working_dir*"with-MPA, no-SPM, no-GVD", working_dir*"with-MPA, no-SPM, with-GVD", working_dir*"with-MPA, with-SPM, with-GVD"]
+MPAArray = [0, 0, 0, 1, 1, 1]
+SPMArray = [0, 1, 0, 0, 0, 1]
+GVDArray = [0, 0, 1, 0, 1, 1]
+
+ngp(λ_pump, T, crystal)
+ngp(λ_pump/2, T, crystal)
 
 
-@threads for jj in eachindex(taus)
-    runcalc(userInputs(tau = taus[ii],
-                       period_length = Λ_gaas,
-                       z_end =  Λ_gaas * 25,
-                       DB_Name = names[jj],
-                       cry = crystal,
-                       MPAorder = 3)
+@threads for ii in eachindex(names)
+    runcalc(userInputs(DB_Name = names[ii],
+                       model_MPA = MPAArray[ii],
+                       model_SPM = SPMArray[ii],
+                       model_GVD = GVDArray[ii])
             )
 end
-
-###########################################################################
+=#
+####################################################################################################
